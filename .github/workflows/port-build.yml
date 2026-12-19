@@ -1,0 +1,57 @@
+name: Build iDroid Port (follow upstream)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Apply port patch on latest upstream main
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          PATCH="$RUNNER_TEMP/icloud-appstore-port.patch"
+          cp port/icloud-appstore-port.patch "$PATCH"
+          git remote add upstream https://github.com/tiann/iDroid.git || true
+          git fetch --no-tags upstream main
+          UP=$(git rev-parse --short FETCH_HEAD)
+          git checkout -B port-auto FETCH_HEAD
+          if ! git apply --3way --whitespace=nowarn "$PATCH"; then
+            if [ -z "$(git diff --name-only --diff-filter=U)" ]; then
+              echo "::error::git apply failed without merge conflicts"
+              exit 1
+            fi
+          fi
+          # 已知冲突：gpu/patches/metal2vulkan/series（上游追加行 vs 补丁追加 1 行）→ 取上游 + 追加补丁行
+          if git ls-files -u -- gpu/patches/metal2vulkan/series | grep -q .; then
+            git checkout --ours -- gpu/patches/metal2vulkan/series
+            git add gpu/patches/metal2vulkan/series
+            LINE='Runtime-keep-Adreno-sampled-target-layout-full-pass-.patch'
+            if [ -s gpu/patches/metal2vulkan/series ] && [ -n "$(tail -c1 gpu/patches/metal2vulkan/series)" ]; then
+              echo >> gpu/patches/metal2vulkan/series
+            fi
+            grep -qxF "$LINE" gpu/patches/metal2vulkan/series || echo "$LINE" >> gpu/patches/metal2vulkan/series
+            git add gpu/patches/metal2vulkan/series
+          fi
+          if [ -n "$(git diff --name-only --diff-filter=U)" ]; then
+            echo "::error::补丁在最新上游上有未解决冲突："
+            git diff --name-only --diff-filter=U
+            exit 1
+          fi
+          git commit -m "port: icloud/appstore patch on upstream $UP"
+          git push --force origin port-auto
+          echo "PORT_UPSTREAM=$UP" >> "$GITHUB_ENV"
+      - name: Trigger APK build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run apk.yml --ref port-auto
