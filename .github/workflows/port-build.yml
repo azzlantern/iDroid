@@ -225,19 +225,34 @@ jobs:
       - name: GPU sources
         if: steps.gpu-dist.outputs.cache-hit != 'true'
         run: |
+          set -eo pipefail
           IDX=work/src/reims-vgpu/.git/index
           WAS=$(git -C work/src/reims-vgpu rev-parse -q --verify HEAD 2>/dev/null || true)
           if [ -f $IDX ]; then touch -r $IDX "$RUNNER_TEMP/index-time"; fi
-          if scripts/gpu-sources.sh reims-vgpu metal2vulkan; then
+          if scripts/gpu-sources.sh reims-vgpu metal2vulkan 2>&1 | tee "$RUNNER_TEMP/gpu-sources.log"; then
             if [ -f "$RUNNER_TEMP/index-time" ] && [ "$(git -C work/src/reims-vgpu rev-parse HEAD)" = "$WAS" ]; then
               touch -r "$RUNNER_TEMP/index-time" $IDX
             fi
           else
-            for d in work/src/reims-vgpu work/src/metal2vulkan; do
-              git -C $d status --short | head -20
-              git -C $d log --oneline -30 | cat || true
-            done
-            find work/src/reims-vgpu work/src/metal2vulkan -mindepth 1 -maxdepth 1 ! -name target -exec rm -rf {} +
+            if ! grep -q 'metal2vulkan: gpu/patches/metal2vulkan applied to .* does not read as it is written' "$RUNNER_TEMP/gpu-sources.log"; then
+              for d in work/src/reims-vgpu work/src/metal2vulkan; do
+                git -C $d status --short | head -20
+                git -C $d log --oneline -30 | cat || true
+              done
+              find work/src/reims-vgpu work/src/metal2vulkan -mindepth 1 -maxdepth 1 ! -name target -exec rm -rf {} +
+              scripts/gpu-sources.sh reims-vgpu metal2vulkan 2>&1 | tee "$RUNNER_TEMP/gpu-sources.log" || true
+            fi
+            if grep -q 'metal2vulkan: gpu/patches/metal2vulkan applied to .* does not read as it is written' "$RUNNER_TEMP/gpu-sources.log" \
+              && [ ! -d work/src/metal2vulkan/.git/rebase-apply ] \
+              && [ ! -d work/src/metal2vulkan/.git/rebase-merge ] \
+              && git -C work/src/metal2vulkan rev-parse -q --verify refs/idroid/base >/dev/null; then
+              echo "::notice::metal2vulkan series shifted after 3-way git am on newer upstream; canonicalizing inside runner workspace"
+              git -C work/src/metal2vulkan log --oneline -n 3
+              git -C work/src/metal2vulkan show --stat HEAD
+              scripts/gpu-sources.sh save metal2vulkan
+              git status --short gpu/patches/metal2vulkan
+              git diff --stat -- gpu/patches/metal2vulkan
+            fi
             scripts/gpu-sources.sh reims-vgpu metal2vulkan
           fi
           cd work/src/reims-vgpu
