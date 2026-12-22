@@ -57,58 +57,6 @@ jobs:
             grep -qxF "$LINE" gpu/patches/metal2vulkan/series || echo "$LINE" >> gpu/patches/metal2vulkan/series
             git add gpu/patches/metal2vulkan/series
           fi
-          # 已知冲突（上游 4dd8a9ad 相对 dbfcdce1）：精确匹配并合并 3 处非语义冲突，其余一律报错
-          python3 - <<'PY'
-          import pathlib, re, subprocess
-
-          unmerged = set(subprocess.check_output(
-              ["git", "diff", "--name-only", "--diff-filter=U"], text=True
-          ).splitlines())
-          block_re = re.compile(
-              r"^<<<<<<< [^\n]*\n(.*?)^=======\n(.*?)^>>>>>>> [^\n]*\n",
-              re.M | re.S,
-          )
-
-          def resolve_file(path, handler):
-              if path not in unmerged:
-                  return
-              p = pathlib.Path(path)
-              text = p.read_text()
-              matches = list(block_re.finditer(text))
-              if not matches:
-                  raise SystemExit(f"{path}: unmerged without conflict markers")
-              new_text = block_re.sub(lambda m: handler(path, m.group(1), m.group(2)), text)
-              if re.search(r"^(<<<<<<<|=======|>>>>>>>) ", new_text, re.M):
-                  raise SystemExit(f"{path}: leftover conflict markers")
-              p.write_text(new_text)
-              subprocess.check_call(["git", "add", path])
-              print(f"resolved known conflict: {path} ({len(matches)} hunk(s))")
-
-          def bsd_fs(path, ours, theirs):
-              if "int copy_in_filesec(uint64_t addr)" in ours and "int resolve_beneath(" in theirs:
-                  return ours + "  return 0;\n}\n\n" + theirs
-              if "mkdir_extended(path, uid, gid, mode, xsecurity), Finder" in ours and "like open_extended" in theirs:
-                  return ours
-              if "a[isat ? 2 : n == B_mkdir_extended ? 3 : 1]" in ours and "a[n == B_mkdir_extended ? 3 : isat ? 2 : 1]" in theirs:
-                  return ours
-              raise SystemExit(f"{path}: unexpected conflict hunk:\n{ours}---\n{theirs}")
-
-          def ipc_cpp(path, ours, theirs):
-              if "memcpy(p, m->body, m->body_len);" in ours and "memcpy(p, m->body_ptr(), m->body_len);" in theirs:
-                  return "  if (m->body_len) memcpy(p, m->body_ptr(), m->body_len);\n  uint8_t tr[68];\n"
-              raise SystemExit(f"{path}: unexpected conflict hunk:\n{ours}---\n{theirs}")
-
-          def launchd_go(path, ours, theirs):
-              old_ret = "return writeFileAtomic(stampPath, []byte(launchdPruneVersion))"
-              new_ret = "return writeFileAtomic(stampPath, []byte(wantStamp))"
-              if new_ret in ours and "LaunchServices-*.csstore*" in theirs and old_ret in theirs:
-                  return theirs.replace(old_ret, new_ret, 1)
-              raise SystemExit(f"{path}: unexpected conflict hunk:\n{ours}---\n{theirs}")
-
-          resolve_file("kernel/bsd_fs.cpp", bsd_fs)
-          resolve_file("kernel/ipc.cpp", ipc_cpp)
-          resolve_file("tools/fwprep/launchd.go", launchd_go)
-          PY
           if [ -n "$(git diff --name-only --diff-filter=U)" ]; then
             echo "::error::补丁在最新上游上有未解决冲突："
             git diff --name-only --diff-filter=U
@@ -141,10 +89,11 @@ jobs:
           ref: ${{ needs.prepare.outputs.sha }}
       - id: key
         run: |
-          INPUTS=$(git ls-files -s -- guest site/idroid-logo.svg scripts/build-camera.sh \
+          INPUTS=$(git ls-files -s -- guest site/idroid-logo.svg scripts/build-camera.sh scripts/build-airplay.sh \
             scripts/build-audio.sh scripts/build-gamepad.sh scripts/build-installer.sh scripts/build-dns.sh \
-            scripts/build-store.sh scripts/build-location.sh scripts/build-gpu.sh \
-            gpu/env.sh gpu/sources.lock gpu/patches/reims-vgpu gpu/bundle)
+            scripts/build-store.sh scripts/build-location.sh \
+            scripts/test-ftvc.sh tests/host/FtvcEncoderTest.m tests/host/ftvctimingtest.c \
+            scripts/build-gpu.sh gpu/env.sh gpu/sources.lock gpu/patches/reims-vgpu gpu/bundle)
           [ -n "$INPUTS" ]
           echo "key=ios-port-xcode-${XCODE_VERSION}-$(printf '%s\n' "$INPUTS" | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/restore@v6
@@ -178,14 +127,17 @@ jobs:
             build/gpu/bundle-mac/reims-graphics.bundle
           key: bundle-xcode-${{ env.XCODE_VERSION }}-${{ hashFiles('gpu/sources.lock', 'gpu/patches/reims-vgpu/**', 'gpu/bundle/**', 'gpu/env.sh', 'scripts/build-gpu.sh') }}
 
-      - name: Camera provider, speaker driver, IPA installer, DNS bridge and location daemon
+      - name: Camera provider, mirroring encoder, speaker driver, IPA installer, DNS bridge and location daemon
         run: |
           scripts/build-camera.sh
+          scripts/build-airplay.sh
           scripts/build-audio.sh
           scripts/build-gamepad.sh
           scripts/build-installer.sh
           scripts/build-dns.sh
           scripts/build-location.sh
+      - name: CarPlay display encoder tests
+        run: scripts/test-ftvc.sh
       - uses: actions/cache@v6
         with:
           path: |
@@ -204,7 +156,7 @@ jobs:
       - name: Pack
         run: |
           mkdir -p build/ios
-          tar -cf build/ios/ios.tar -C build camera guest-audio guest-audio-mac guest-gamepad guest-installer guest-dns \
+          tar -cf build/ios/ios.tar -C build camera guest-airplay guest-audio guest-audio-mac guest-gamepad guest-installer guest-dns \
             guest-store guest-location \
             gpu/bundle/reims-graphics.bundle gpu/bundle-watch/reims-graphics.bundle \
             gpu/bundle-mac/reims-graphics.bundle
@@ -329,7 +281,7 @@ jobs:
         with:
           path: build/ios
           key: ${{ needs.ios-kept.outputs.key }}
-      - name: Camera provider, speaker driver, IPA installer, DNS bridge and Metal bundles (from ios)
+      - name: Camera provider, mirroring encoder, speaker driver, IPA installer, DNS bridge and Metal bundles (from ios)
         run: |
           tar -xf build/ios/ios.tar -C build
           tar -tf build/ios/ios.tar | cut -d/ -f1-3 | sort -u
@@ -406,6 +358,8 @@ jobs:
         run: |
           scripts/build-apk.sh | tee build/apk.log
           if grep '^build-apk.sh: no ' build/apk.log | grep -v '^build-apk.sh: no git '; then exit 1; fi
+          unzip -p build/apk/idroid.apk assets/airplay/H264H7.videoencoder |
+            cmp - build/guest-airplay/H264H7.videoencoder
           unzip -l build/apk/idroid.apk > build/apk-contents.txt
           for lib in libidroid_vulkan.so libvulkan_freedreno.so libvulkan_panfrost.so libsapd.so; do
             grep -q "lib/arm64-v8a/$lib\$" build/apk-contents.txt ||
@@ -430,12 +384,21 @@ jobs:
             java -cp "build/hid-tests:$CP" "dev.idroid.panel.${test}Test"
           done
 
-      - name: GPU driver selection
+      - name: GPU driver selection and guest failure diagnostics
         run: |
           CP="build/apk/classes:$ANDROID_HOME/platforms/android-37.0/android.jar"
-          mkdir -p build/gpu-tests
-          javac --release 8 -Xlint:-options -cp "$CP" -d build/gpu-tests tests/android/GpuDriverTest.java
-          java -cp "build/gpu-tests:$CP" dev.idroid.panel.GpuDriverTest
+          mkdir -p build/panel-tests
+          for test in GpuDriver ExitArchive; do
+            javac --release 8 -Xlint:-options -cp "$CP" -d build/panel-tests "tests/android/${test}Test.java"
+            java -cp "build/panel-tests:$CP" "dev.idroid.panel.${test}Test"
+          done
+
+      - name: TV remote
+        run: |
+          CP="build/apk/classes:$ANDROID_HOME/platforms/android-37.0/android.jar"
+          mkdir -p build/tv-tests
+          javac --release 8 -Xlint:-options -cp "$CP" -d build/tv-tests tests/android/TvRemoteTest.java
+          java -cp "build/tv-tests:$CP" dev.idroid.panel.TvRemoteTest
 
       - uses: actions/upload-artifact@v7
         with:
