@@ -58,7 +58,7 @@ bool zero_guest(uint64_t dst, size_t n) {
 std::atomic<uint64_t> g_next_coalition{100};
 
 // Personas (usermanagerd registers them; others look them up). Kept in the shared arena so
-// every process sees the same set; no process is ever in a persona (PIDINFO/GET: ESRCH).
+// every process sees the same set (defaulting to PERSONA_DEFAULT on iOS, kSystemPersona on watch).
 struct PersonaTable {
   shm::Lock lock;
   uint32_t next_id;
@@ -320,9 +320,21 @@ Sys persona_call(const uint64_t* a) {
       if (a[2] && !copy_out(a[2], snap, sizeof snap)) return Sys::fail(d::EFAULT_);
       return Sys::ok(0);
     }
-    case 7: case 9: {  // FIND (by name/uid in info), FIND_BY_TYPE (info->persona_type)
+    case 7: case 9: {  // FIND (by name/id/type in info), FIND_BY_TYPE (info->persona_type)
+      if (op == 7 && !a[2]) return Sys::fail(d::EINVAL_);
+      uint32_t want_id = 0;
       int32_t want_type = -1;
-      if (op == 9 && a[2] && !copy_in(&want_type, a[2] + 8, 4)) return Sys::fail(d::EFAULT_);
+      char want_name[256] = {};
+      if (op == 9) {
+        if (a[2] && !copy_in(&want_type, a[2] + 8, 4)) return Sys::fail(d::EFAULT_);
+      } else if (a[2]) {
+        uint8_t info[344];
+        if (!copy_in(info, a[2], sizeof info)) return Sys::fail(d::EFAULT_);
+        memcpy(&want_id, info + 4, 4);
+        memcpy(&want_type, info + 8, 4);
+        memcpy(want_name, info + 88, sizeof want_name);
+        want_name[sizeof want_name - 1] = '\0';
+      }
       uint64_t cap = 0;
       if (a[4] && !copy_in(&cap, a[4], 8)) return Sys::fail(d::EFAULT_);
       uint32_t ids[64];
@@ -330,11 +342,19 @@ Sys persona_call(const uint64_t* a) {
       {
         shm::Hold h(t->lock);
         for (int i = 0; i < t->n; ++i) {
-          if (op == 9 && type_of_buf(t->info[i]) != want_type) continue;
-          ids[found++] = id_of_buf(t->info[i]);
+          if (op == 9) {
+            if (type_of_buf(t->info[i]) != want_type) continue;
+          } else {
+            if (want_name[0] && strncmp(reinterpret_cast<const char*>(t->info[i] + 88), want_name, 256) != 0) continue;
+            if (want_id != 0 && want_id != 0xffffffffu && id_of_buf(t->info[i]) != want_id) continue;
+            if (want_type > 0 && type_of_buf(t->info[i]) != want_type) continue;
+          }
+          if (found < 64) ids[found] = id_of_buf(t->info[i]);
+          ++found;
         }
       }
       uint64_t to_copy = found < cap ? found : cap;
+      if (to_copy > 64) to_copy = 64;
       if (a[3] && to_copy && !copy_out(a[3], ids, to_copy * 4)) return Sys::fail(d::EFAULT_);
       if (a[4] && !copy_out(a[4], &found, 8)) return Sys::fail(d::EFAULT_);
       return Sys::ok(0);
@@ -347,7 +367,48 @@ Sys persona_call(const uint64_t* a) {
 
 
 
+bool persona_meta_locked(const PersonaTable* t, uint32_t id, int32_t* type_out, uint32_t* uid_out) {
+  for (int i = 0; i < t->n; ++i) {
+    uint32_t tid = 0;
+    memcpy(&tid, t->info[i] + 4, 4);
+    if (tid != id) continue;
+    if (type_out) memcpy(type_out, t->info[i] + 8, 4);
+    if (uid_out) memcpy(uid_out, t->info[i] + 344, 4);
+    return true;
+  }
+  return false;
+}
+
 }  // namespace
+
+bool persona_adopt_any() {
+  if (proc::raw_persona() == proc::kNoPersona && proc::cred().euid == 0) return true;
+  const uint32_t own_id = proc::self_persona();
+  PersonaTable* t = personas();
+  if (!t) return false;
+  shm::Hold h(t->lock);
+  int32_t own_type = 0;
+  if (!persona_meta_locked(t, own_id, &own_type, nullptr)) return false;
+  return own_type == 4 /*PERSONA_SYSTEM*/ || own_type == 6 /*PERSONA_SYSTEM_PROXY*/;
+}
+
+uint32_t voucher_receive_persona(uint32_t sender_persona) {
+  const uint32_t own_id = proc::self_persona();
+  if (own_id == proc::kNoPersona || sender_persona == own_id) return sender_persona;
+  if (proc::raw_persona() == proc::kNoPersona && proc::cred().euid == 0) return sender_persona;
+  PersonaTable* t = personas();
+  if (!t) return own_id;
+  shm::Hold h(t->lock);
+  int32_t own_type = 0;
+  uint32_t own_uid = UINT32_MAX, sender_uid = UINT32_MAX;
+  if (!persona_meta_locked(t, own_id, &own_type, &own_uid)) return own_id;
+  if (own_type != 4 /*PERSONA_SYSTEM*/ && own_type != 6 /*PERSONA_SYSTEM_PROXY*/) return own_id;
+  if (persona_meta_locked(t, sender_persona, nullptr, &sender_uid) &&
+      own_uid != UINT32_MAX && own_uid != (~0u - 100u) && own_uid != 0 && own_uid != sender_uid) {
+    return own_id;
+  }
+  return sender_persona;
+}
 
 int32_t audit_auid_of(int32_t asid) {
   auto* t = audit_table();
@@ -664,6 +725,8 @@ bool misc_call(Ctx& c, int n, const uint64_t* a, Sys* out) {
         else g_iopol[scope][type].store(policy, std::memory_order_relaxed);
       } else if (a[0] == 1) {
         int32_t v = scope == 1 ? t_iopol[type] : g_iopol[scope][type].load(std::memory_order_relaxed);
+        // XNU iOS default for IOPOL_TYPE_VFS_MATERIALIZE_DATALESS_FILES (3) at process scope is OFF (1).
+        if (type == 3 && scope != 1 && v == 0) v = 1;
         if (!copy_out(a[1] + 8, &v, 4)) { *out = Sys::fail(d::EFAULT_); return true; }
       } else {
         *out = Sys::fail(d::EINVAL_);
