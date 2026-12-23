@@ -1,8 +1,8 @@
 diff --git a/app/res/values/strings.xml b/app/res/values/strings.xml
-index 1a0911b..ff01008 100644
+index f021e62..ec995af 100644
 --- a/app/res/values/strings.xml
 +++ b/app/res/values/strings.xml
-@@ -398,6 +398,25 @@
+@@ -404,6 +404,25 @@
      <string name="exit_launch">Kernel launch failed</string>
      <string name="exit_status">Guest exited after %1$d s (status %2$d)\nLast log category (may be unrelated) — %3$s</string>
      <string-array name="exit_categories"><item>unknown</item><item>guest breakpoint</item><item>panic</item><item>abort</item><item>exit</item></string-array>
@@ -29,7 +29,7 @@ index 1a0911b..ff01008 100644
      <string name="running_title">iOS is running</string>
      <string name="running_text">Kept running in the background, so its notifications and timers go on.</string>
 diff --git a/app/src/dev/idroid/panel/Kernel.java b/app/src/dev/idroid/panel/Kernel.java
-index 96dce3b..1e727b9 100644
+index c2963ff..8e9b631 100644
 --- a/app/src/dev/idroid/panel/Kernel.java
 +++ b/app/src/dev/idroid/panel/Kernel.java
 @@ -265,6 +265,7 @@ final class Kernel {
@@ -40,7 +40,7 @@ index 96dce3b..1e727b9 100644
          boolean cpuDisplay = gpu.isEmpty() || gpu.contains("--gpu-only");
          if (cpuDisplay && !safe && program.isEmpty() && !Gpu.cpuAllowed(c, home)
                  && !BootStats.requestsGpu(withProgram(extra))) {
-@@ -1201,7 +1202,7 @@ final class Kernel {
+@@ -1202,7 +1203,7 @@ final class Kernel {
                  String exe = exePath(Os.readlink("/proc/" + pid + "/exe"));
                  if (exe.endsWith("/libikernel.so")) {
                      android.os.Process.killProcess(pid);
@@ -117,7 +117,7 @@ index 0000000..62e71b1
 +    }
 +}
 diff --git a/app/src/dev/idroid/panel/SettingsActivity.java b/app/src/dev/idroid/panel/SettingsActivity.java
-index d572455..4953ccf 100644
+index 86a82c6..e206d0c 100644
 --- a/app/src/dev/idroid/panel/SettingsActivity.java
 +++ b/app/src/dev/idroid/panel/SettingsActivity.java
 @@ -120,6 +120,14 @@ public final class SettingsActivity extends Activity {
@@ -154,7 +154,7 @@ index d572455..4953ccf 100644
          InstallActivity.picked(this, request, result, data);
          AndroidFolder.picked(this, request, result, data);
      }
-@@ -1826,6 +1846,21 @@ public final class SettingsActivity extends Activity {
+@@ -1853,6 +1873,21 @@ public final class SettingsActivity extends Activity {
              ui.row(priv, getString(R.string.settings_privilege), privilegeStatusText(),
                      R.string.settings_privilege_help, v -> choosePrivilegeMode());
          }
@@ -176,7 +176,7 @@ index d572455..4953ccf 100644
          g = group(null);
          if (current.ios())
              locationDetail = row(g, getString(R.string.location_access), getString(locationSummary()),
-@@ -1931,6 +1966,171 @@ public final class SettingsActivity extends Activity {
+@@ -1958,6 +1993,171 @@ public final class SettingsActivity extends Activity {
          });
      }
  
@@ -678,7 +678,7 @@ index 0000000..40e1e9d
 +```
 diff --git a/gpu/patches/metal2vulkan/Runtime-keep-Adreno-sampled-target-layout-full-pass-.patch b/gpu/patches/metal2vulkan/Runtime-keep-Adreno-sampled-target-layout-full-pass-.patch
 new file mode 100644
-index 0000000..5c4b6ee
+index 0000000..2834f34
 --- /dev/null
 +++ b/gpu/patches/metal2vulkan/Runtime-keep-Adreno-sampled-target-layout-full-pass-.patch
 @@ -0,0 +1,226 @@
@@ -741,7 +741,7 @@ index 0000000..5c4b6ee
 +                 }
 +             }
 +diff --git a/crates/metal2vulkan-runtime/src/render_encoder.rs b/crates/metal2vulkan-runtime/src/render_encoder.rs
-+index fe2d9bd6d67d3d38378dc5aa0921f47ae5e78310..007a8b00f148050553a8f0d5ac5badc417868adf 100644
++index 70d77d921ca089d166d2bdd1d6d40f9d67514a3a..e511d7b2198c08173742f7340c87fd8eb5c8605e 100644
 +--- a/crates/metal2vulkan-runtime/src/render_encoder.rs
 ++++ b/crates/metal2vulkan-runtime/src/render_encoder.rs
 +@@ -1643,7 +1643,8 @@ fn begin(
@@ -767,7 +767,7 @@ index 0000000..5c4b6ee
 + 
 + /// What a pass's begins name, on `core`'s device using render pass input attachments.
 +diff --git a/crates/metal2vulkan-runtime/src/tests/render_pass.rs b/crates/metal2vulkan-runtime/src/tests/render_pass.rs
-+index a5917248c45fdbb6529be896c2175a72ed66f99f..f6367f270b2d446e091acb66891a0cbf9d2665d4 100644
++index db773fc5d7911afdb7af7cf93c856f3d9fd1a6c8..37e79005b931eb628d14c5100285644ee1d8549a 100644
 +--- a/crates/metal2vulkan-runtime/src/tests/render_pass.rs
 ++++ b/crates/metal2vulkan-runtime/src/tests/render_pass.rs
 +@@ -986,9 +986,9 @@ mod on_device {
@@ -796,12 +796,12 @@ index 0000000..5c4b6ee
 ++                    "{name}: memoryless scratch plain pass uses eager own_inputs"
 +                 );
 +             }
-+             assert!(
++             // A driver whose dynamic renderings record inline keeps the ordinary stores.
 +diff --git a/crates/metal2vulkan-runtime/src/texture.rs b/crates/metal2vulkan-runtime/src/texture.rs
-+index 4276dc1c22dec702becd4bcb43b65fbcf8875577..c2ffb163fb6516b4d790329e1c53a97cffce6938 100644
++index f213503bd3334af9ad8e7990a0e1219eda850f85..2e46662ce381306129ae85d5f9e2ff30de51f10f 100644
 +--- a/crates/metal2vulkan-runtime/src/texture.rs
 ++++ b/crates/metal2vulkan-runtime/src/texture.rs
-+@@ -3524,6 +3524,10 @@ pub(crate) struct Plan {
++@@ -3535,6 +3535,10 @@ pub(crate) struct Plan {
 +     /// so at the texture's extent ([`Plan::second_plane`]), so a render pass object of the own
 +     /// inputs form takes it as its own input attachment too (`crate::render_pass`).
 +     plane_inputs: bool,
@@ -812,7 +812,7 @@ index 0000000..5c4b6ee
 + }
 + 
 + impl Plan {
-+@@ -3604,6 +3608,7 @@ impl Plan {
++@@ -3615,6 +3619,7 @@ impl Plan {
 +             linear_inputs: false,
 +             plane_loop: false,
 +             plane_inputs: false,
@@ -820,7 +820,7 @@ index 0000000..5c4b6ee
 +             view_formats: self.view_formats.clone(),
 +             ..*self
 +         }
-+@@ -3622,6 +3627,7 @@ impl Plan {
++@@ -3633,6 +3638,7 @@ impl Plan {
 +             linear_inputs: false,
 +             plane_loop: false,
 +             plane_inputs: false,
@@ -828,7 +828,7 @@ index 0000000..5c4b6ee
 +             ..self.unextended()
 +         }
 +     }
-+@@ -3633,7 +3639,8 @@ impl Plan {
++@@ -3644,7 +3650,8 @@ impl Plan {
 +     /// those its swizzle reads alpha into, the translator's `lower::texture::extended_unorm`);
 +     /// where a pass renders it, of the color attachment usage; at home in the attachment feedback
 +     /// layout, of its usage, under `plane_loop`, else in the general layout, with the input
@@ -838,7 +838,7 @@ index 0000000..5c4b6ee
 +     /// attachment layout where they do not; cleared in its move home, and no other view or use.
 +     fn second_plane(&self, format: vk::Format, components: vk::ComponentMapping) -> Plan {
 +         let render = self.usage.contains(vk::ImageUsageFlags::COLOR_ATTACHMENT);
-+@@ -3663,11 +3670,11 @@ impl Plan {
++@@ -3674,11 +3681,11 @@ impl Plan {
 +             storage: false,
 +             alias: None,
 +             storage_reads: false,
@@ -855,7 +855,7 @@ index 0000000..5c4b6ee
 +             },
 +             extended: false,
 +             attachment_word: None,
-+@@ -3684,6 +3691,7 @@ impl Plan {
++@@ -3695,6 +3702,7 @@ impl Plan {
 +             linear_inputs: false,
 +             plane_loop: false,
 +             plane_inputs: false,
@@ -863,7 +863,7 @@ index 0000000..5c4b6ee
 +             ..*self
 +         }
 +     }
-+@@ -3827,6 +3835,7 @@ impl Plan {
++@@ -3838,6 +3846,7 @@ impl Plan {
 +             linear_inputs,
 +             plane_loop,
 +             plane_inputs,
@@ -871,7 +871,7 @@ index 0000000..5c4b6ee
 +         } = self;
 +         let mapping = |m: &vk::ComponentMapping| [m.r, m.g, m.b, m.a];
 +         let sampled_of = |s: &Option<(vk::ComponentMapping, vk::ImageAspectFlags)>| {
-+@@ -3863,6 +3872,7 @@ impl Plan {
++@@ -3874,6 +3883,7 @@ impl Plan {
 +             ("linear_inputs", *linear_inputs == asked.linear_inputs),
 +             ("plane_loop", *plane_loop == asked.plane_loop),
 +             ("plane_inputs", *plane_inputs == asked.plane_inputs),
@@ -879,7 +879,7 @@ index 0000000..5c4b6ee
 +         ];
 +         let differ: Vec<&str> = (fields.iter())
 +             .filter(|(_, same)| !same)
-+@@ -5031,7 +5041,9 @@ fn planned(
++@@ -5054,7 +5064,9 @@ fn planned(
 +         && takes(&ask(&with(image_usage | input)));
 +     if inputs {
 +         image_usage |= input;
@@ -890,7 +890,7 @@ index 0000000..5c4b6ee
 +     }
 +     // Under unified image layouts every image is at home in the general layout (`Core::home`).
 +     plan.home = core.home(plan.home);
-+@@ -5070,7 +5082,9 @@ fn planned(
++@@ -5093,7 +5105,9 @@ fn planned(
 +     // (`Plan::plane_inputs`), so an own-inputs render pass can read it in place via `subpassLoad`.
 +     if inputs && formats::second_plane(d.pixel_format).is_some() {
 +         plan.plane_inputs = true;
@@ -900,7 +900,7 @@ index 0000000..5c4b6ee
 +     }
 +     if !plan.read && !attachment_reads {
 +         plan.sampled = None;
-+@@ -5499,6 +5513,7 @@ fn form(
++@@ -5522,6 +5536,7 @@ fn form(
 +         linear_inputs: false,
 +         plane_loop: false,
 +         plane_inputs: false,
@@ -909,13 +909,13 @@ index 0000000..5c4b6ee
 + }
 + 
 diff --git a/gpu/patches/metal2vulkan/series b/gpu/patches/metal2vulkan/series
-index 310b5b0..0705e53 100644
+index 17d01ac..4d590db 100644
 --- a/gpu/patches/metal2vulkan/series
 +++ b/gpu/patches/metal2vulkan/series
-@@ -92,3 +92,4 @@ Refresh-shader-API-and-runtime-records-for-the-rebas.patch
- Own-kernels-work-the-YCbCr-store-in-32-bits-where-it.patch
- Decode-padded-photo-planes-in-compute-argument-buffe.patch
- Sample-single-level-BGR10-XR-sRGB-images-in-linear-l.patch
+@@ -98,3 +98,4 @@ Runtime-snapshot-sampled-depth-attachments-without-f.patch
+ Enable-RGB10_420_2P-sampling-in-plane_formats.patch
+ Runtime-respect-the-sampled-slice-of-a-render-target.patch
+ Place-Shared-heap-images-separately-when-the-image-e.patch
 +Runtime-keep-Adreno-sampled-target-layout-full-pass-.patch
 diff --git a/guest/installer/adhoc_sign.h b/guest/installer/adhoc_sign.h
 index 7c99c75..e27f103 100644
@@ -37965,10 +37965,10 @@ index 0000000..2b0f336
 +#endif /* RW_STORE_LOGIC_H */
 +
 diff --git a/kernel/bsd.cpp b/kernel/bsd.cpp
-index 8c36aa3..a3a5860 100644
+index 9f4e422..efc30bf 100644
 --- a/kernel/bsd.cpp
 +++ b/kernel/bsd.cpp
-@@ -104,6 +104,7 @@ bool net_ctl_fd(int fd);
+@@ -105,6 +105,7 @@ bool net_ctl_fd(int fd);
  Sys net_ctl_write(int fd, const void* buf, size_t len);
  bool net_ioctl(int fd, uint32_t cmd, uint64_t arg, Sys* out);
  bool fs_call(Ctx& c, int n, const uint64_t* a, Sys* out);
@@ -37976,8 +37976,8 @@ index 8c36aa3..a3a5860 100644
  const char* mount_point(int32_t fsid);
  bool misc_call(Ctx& c, int n, const uint64_t* a, Sys* out);
  Sys csops(Ctx& c, const uint64_t* a, bool with_audit_token);
-@@ -3770,6 +3771,14 @@ Sys bsd(Ctx& c, int n, const uint64_t* a) {
-         if (args.out_ptr) memcpy(gp<uint8_t>(args.out_ptr), &out, 8);
+@@ -3850,6 +3851,14 @@ Sys bsd(Ctx& c, int n, const uint64_t* a) {
+         if (args.out_ptr && !copy_out(args.out_ptr, &out, sizeof out)) return Sys::fail(d::EFAULT_);
          return Sys::ok();
        }
 +      if (policy && strcmp(policy, "AMFI") == 0 && call == 96) {
@@ -37991,7 +37991,7 @@ index 8c36aa3..a3a5860 100644
        if (policy && strcmp(policy, "AMFI") == 0 && call == 102) {
          // amfi_launch_constraint_matches_process(audit token, lwcr, size, result): every
          // process satisfies every constraint. The result (0x404 bytes) starts with the code,
-@@ -3833,7 +3842,9 @@ Sys bsd(Ctx& c, int n, const uint64_t* a) {
+@@ -3911,7 +3920,9 @@ Sys bsd(Ctx& c, int n, const uint64_t* a) {
          const int32_t target_pid = static_cast<int32_t>(args[1]);
          uint64_t result = 0;
          if (!args[2]) {
@@ -38002,7 +38002,7 @@ index 8c36aa3..a3a5860 100644
          } else {
            char op[64];
            if (int e = copy_in_str(args[2], op, sizeof op)) return Sys::fail(e);
-@@ -3930,7 +3941,19 @@ Sys bsd(Ctx& c, int n, const uint64_t* a) {
+@@ -4008,7 +4019,19 @@ Sys bsd(Ctx& c, int n, const uint64_t* a) {
          if (int e = sandbox::release_extension(handle)) return Sys::fail(e);
          return Sys::ok();
        }
@@ -38023,7 +38023,7 @@ index 8c36aa3..a3a5860 100644
        if (policy && strcmp(policy, "Quarantine") == 0) {
          if (d::g_macos_ssv && call >= 80 && call <= 83) return quarantine_file(call, a[2]);
          if (call == 87) return Sys::ok();  // qtn_proc_apply_to_self
-@@ -4169,7 +4192,7 @@ Sys bsd(Ctx& c, int n, const uint64_t* a) {
+@@ -4250,7 +4273,7 @@ Sys bsd(Ctx& c, int n, const uint64_t* a) {
        // afterwards (fstat, kevent, close), which a plain read-only descriptor answers.
        dflags &= ~d::O_EVTONLY_;
        // The flags are open(2)'s, with O_SYMLINK and O_NOFOLLOW_ANY already among them.
@@ -38032,7 +38032,7 @@ index 8c36aa3..a3a5860 100644
        // The descriptor is the call's result, and it is answered only if it is the file that was
        // named: the volume it is on and its number in it. A cached path that has since been
        // replaced (the same name, another file) would otherwise hand back the wrong one.
-@@ -4179,7 +4202,7 @@ Sys bsd(Ctx& c, int n, const uint64_t* a) {
+@@ -4260,7 +4283,7 @@ Sys bsd(Ctx& c, int n, const uint64_t* a) {
        // before the identity below could say it is the wrong one. O_CREAT has nothing to make
        // here in any case - an object number is a file that already exists - so it is dropped
        // and the truncation is the descriptor's own, once the descriptor is known to be right.
@@ -38041,7 +38041,7 @@ index 8c36aa3..a3a5860 100644
        // getattrlist returns object 2 for a volume root. revisiond reopens
        // that directory by ID before it will store a document version. It
        // has no entry in the inode cache and its Linux inode need not be 2.
-@@ -4194,6 +4217,7 @@ Sys bsd(Ctx& c, int n, const uint64_t* a) {
+@@ -4275,6 +4298,7 @@ Sys bsd(Ctx& c, int n, const uint64_t* a) {
            *stale_out = (e == d::ENOENT_ || e == d::ENOTDIR_);
            return -1;
          }
@@ -38049,7 +38049,7 @@ index 8c36aa3..a3a5860 100644
          auto path_stale = [&]() {
            struct stat st;
            int rc = (lflags & O_NOFOLLOW) ? lstat(host, &st) : stat(host, &st);
-@@ -4313,7 +4337,15 @@ Sys bsd(Ctx& c, int n, const uint64_t* a) {
+@@ -4394,7 +4418,15 @@ Sys bsd(Ctx& c, int n, const uint64_t* a) {
        memcpy(gp<char>(a[0]), known, len);
        return Sys::ok(len);
      }
@@ -38066,7 +38066,7 @@ index 8c36aa3..a3a5860 100644
      case B_proc_info_extended_id: return proc_info_extended_id(c, a);
      default: {
 diff --git a/kernel/bsd_fs.cpp b/kernel/bsd_fs.cpp
-index 1635ebb..eb65413 100644
+index e1c670b..737b22a 100644
 --- a/kernel/bsd_fs.cpp
 +++ b/kernel/bsd_fs.cpp
 @@ -372,6 +372,124 @@ int copy_in_filesec(uint64_t addr) {
@@ -38493,7 +38493,7 @@ index 1635ebb..eb65413 100644
  
  // Whether the caller may write the file, by the guest's owner and mode of it (the host's
  // say nothing: every guest user is the one host user).
-@@ -2738,14 +2993,17 @@ bool fs_call(Ctx& c, int n, const uint64_t* a, Sys* out) {
+@@ -2742,14 +2997,17 @@ bool fs_call(Ctx& c, int n, const uint64_t* a, Sys* out) {
        }
        return true;
      }
@@ -38519,7 +38519,7 @@ index 1635ebb..eb65413 100644
        *out = r ? Sys::fail(r) : Sys::ok();
        return true;
      }
-@@ -2774,13 +3032,6 @@ bool fs_call(Ctx& c, int n, const uint64_t* a, Sys* out) {
+@@ -2778,13 +3036,6 @@ bool fs_call(Ctx& c, int n, const uint64_t* a, Sys* out) {
        *out = r ? Sys::fail(r) : Sys::ok();
        return true;
      }
@@ -38533,7 +38533,7 @@ index 1635ebb..eb65413 100644
      case B_chown: case B_lchown: case B_fchown: case B_fchownat: {
        // (path|fd, uid, gid) / fchownat(dirfd, path, uid, gid, flag); -1 keeps a value
        struct stat st;
-@@ -3171,8 +3422,13 @@ bool fs_call(Ctx& c, int n, const uint64_t* a, Sys* out) {
+@@ -3189,8 +3440,13 @@ bool fs_call(Ctx& c, int n, const uint64_t* a, Sys* out) {
        const bool dir_only = len > 0 && gpth[len - 1] == '/';
        const bool follow = dir_only || !(opts & (kFsoptNoFollow | kFsoptNoFollowAny));
        const bool no_links = (opts & kFsoptNoFollowAny) != 0;
@@ -38549,7 +38549,7 @@ index 1635ebb..eb65413 100644
        if (sandbox::host_path_denied(hp, false)) { *out = Sys::fail(d::EPERM_); return true; }
        *out = do_getattrlist(hp, gpath, a[isat ? 2 : 1], a[isat ? 3 : 2], a[isat ? 4 : 3], opts, -1, dir_only);
        return true;
-@@ -3196,12 +3452,6 @@ bool fs_call(Ctx& c, int n, const uint64_t* a, Sys* out) {
+@@ -3214,12 +3470,6 @@ bool fs_call(Ctx& c, int n, const uint64_t* a, Sys* out) {
        bool isat = n == B_setattrlistat;
        int64_t dirfd = isat ? static_cast<int64_t>(a[0]) : d::AT_FDCWD_;
        uint64_t opts = isat ? a[5] : a[4];
@@ -38562,7 +38562,7 @@ index 1635ebb..eb65413 100644
        char name[kDarwinPathMax];
        if ((e = copy_in_path(a[isat ? 1 : 0], name))) { *out = Sys::fail(e); return true; }
        // A path that ends in a slash names a directory: a link there is followed, and
-@@ -3219,7 +3469,12 @@ bool fs_call(Ctx& c, int n, const uint64_t* a, Sys* out) {
+@@ -3237,7 +3487,12 @@ bool fs_call(Ctx& c, int n, const uint64_t* a, Sys* out) {
        // FSOPT_NOFOLLOW_ANY refuses a link anywhere in the path, not only in the last
        // component: the resolver answers ELOOP for one in the middle.
        const bool no_links = (opts & kFsoptNoFollowAny) != 0;
@@ -38576,7 +38576,7 @@ index 1635ebb..eb65413 100644
        if (sandbox::host_path_denied(hp, true)) { *out = Sys::fail(d::EPERM_); return true; }
        if (d::is_read_only_host_path(hp)) { *out = Sys::fail(d::EROFS_); return true; }
        // The file itself, held from here to the last change (do_setattrlist).
-@@ -3375,12 +3630,24 @@ bool fs_call(Ctx& c, int n, const uint64_t* a, Sys* out) {
+@@ -3397,12 +3652,24 @@ bool fs_call(Ctx& c, int n, const uint64_t* a, Sys* out) {
        if (a[2] && a[3] && !vm::range_in_guest(a[2], a[3])) { *out = Sys::fail(d::EFAULT_); return true; }
        char nm[256];
        if ((e = xattr_name(gstr(a[1]), nm, sizeof nm))) { *out = Sys::fail(e); return true; }
@@ -38605,7 +38605,7 @@ index 1635ebb..eb65413 100644
        }
        if (r < 0 && (errno == ENODATA || errno == ENOTSUP || errno == EOPNOTSUPP)) { *out = Sys::fail(d::ENOATTR_); return true; }
        *out = host(r);
-@@ -3397,17 +3664,24 @@ bool fs_call(Ctx& c, int n, const uint64_t* a, Sys* out) {
+@@ -3419,17 +3686,24 @@ bool fs_call(Ctx& c, int n, const uint64_t* a, Sys* out) {
        // Darwin sys/xattr.h: CREATE and REPLACE are 2 and 4. Let the
        // host check existence in the same operation that writes the value.
        if ((a[5] & 6) == 6) { *out = Sys::fail(d::EINVAL_); return true; }
@@ -38634,7 +38634,7 @@ index 1635ebb..eb65413 100644
        }
        if (r < 0 && errno == ENODATA) *out = Sys::fail(d::ENOATTR_);
        else if (r < 0 && !flags && (errno == ENOTSUP || errno == EOPNOTSUPP)) *out = Sys::ok();
-@@ -3417,16 +3691,27 @@ bool fs_call(Ctx& c, int n, const uint64_t* a, Sys* out) {
+@@ -3439,16 +3713,27 @@ bool fs_call(Ctx& c, int n, const uint64_t* a, Sys* out) {
      case B_removexattr: case B_fremovexattr: {
        char nm[256];
        if ((e = xattr_name(gstr(a[1]), nm, sizeof nm))) { *out = Sys::fail(e); return true; }
@@ -38665,7 +38665,7 @@ index 1635ebb..eb65413 100644
        }
        if (r < 0 && (errno == ENODATA || errno == ENOTSUP || errno == EOPNOTSUPP)) { *out = Sys::fail(d::ENOATTR_); return true; }
        // Linux keeps user.* attributes off symbolic links: removing one from a link fails with
-@@ -3460,15 +3745,16 @@ bool fs_call(Ctx& c, int n, const uint64_t* a, Sys* out) {
+@@ -3482,15 +3767,16 @@ bool fs_call(Ctx& c, int n, const uint64_t* a, Sys* out) {
          *out = Sys::fail(d::EPERM_);
          return true;
        }
@@ -38687,7 +38687,7 @@ index 1635ebb..eb65413 100644
            char proc[64];
            path::format_proc_self_fd(proc, sizeof proc, fd);
            return listxattr(proc, buf, size);
-@@ -3486,7 +3772,11 @@ bool fs_call(Ctx& c, int n, const uint64_t* a, Sys* out) {
+@@ -3508,7 +3794,11 @@ bool fs_call(Ctx& c, int n, const uint64_t* a, Sys* out) {
          names = large.data();
          bytes = list(names, large.size());
        }
@@ -38700,7 +38700,7 @@ index 1635ebb..eb65413 100644
        size_t used = 0;
        for (char* cur = names; cur < names + bytes;) {
          size_t len = strlen(cur) + 1;
-@@ -3712,4 +4002,146 @@ Sys getattrlist_path(const char* guest_path, uint64_t alist, uint64_t buf, size_
+@@ -3734,4 +4024,146 @@ Sys getattrlist_path(const char* guest_path, uint64_t alist, uint64_t buf, size_
    return do_getattrlist(hp, gpath, alist, buf, size, options, -1, dir_only);
  }
  
@@ -38848,10 +38848,10 @@ index 1635ebb..eb65413 100644
 +
  }  // namespace idroid::trap
 diff --git a/kernel/bsd_misc.cpp b/kernel/bsd_misc.cpp
-index 33c65c8..5f7042b 100644
+index 8a99b4a..53f9b61 100644
 --- a/kernel/bsd_misc.cpp
 +++ b/kernel/bsd_misc.cpp
-@@ -48,7 +48,7 @@ T* gp(uint64_t addr) { return reinterpret_cast<T*>(addr); }
+@@ -58,7 +58,7 @@ bool zero_guest(uint64_t dst, size_t n) {
  std::atomic<uint64_t> g_next_coalition{100};
  
  // Personas (usermanagerd registers them; others look them up). Kept in the shared arena so
@@ -38860,41 +38860,53 @@ index 33c65c8..5f7042b 100644
  struct PersonaTable {
    shm::Lock lock;
    uint32_t next_id;
-@@ -276,14 +276,30 @@ Sys persona_call(const uint64_t* a) {
-         if (id_of(i) == id) { if (a[2]) memcpy(gp<uint8_t>(a[2]), t->info[i], 348); return Sys::ok(0); }
-       return Sys::fail(d::ESRCH_);
+@@ -320,9 +320,21 @@ Sys persona_call(const uint64_t* a) {
+       if (a[2] && !copy_out(a[2], snap, sizeof snap)) return Sys::fail(d::EFAULT_);
+       return Sys::ok(0);
      }
 -    case 7: case 9: {  // FIND (by name/uid in info), FIND_BY_TYPE (info->persona_type)
 +    case 7: case 9: {  // FIND (by name/id/type in info), FIND_BY_TYPE (info->persona_type)
 +      if (op == 7 && !a[2]) return Sys::fail(d::EINVAL_);
 +      uint32_t want_id = 0;
        int32_t want_type = -1;
--      if (op == 9 && a[2]) memcpy(&want_type, gp<uint8_t>(a[2]) + 8, 4);
+-      if (op == 9 && a[2] && !copy_in(&want_type, a[2] + 8, 4)) return Sys::fail(d::EFAULT_);
 +      char want_name[256] = {};
-+      if (a[2]) {
-+        if (!vm::range_in_guest(a[2], 344)) return Sys::fail(d::EFAULT_);
-+        const uint8_t* q = gp<uint8_t>(a[2]);
-+        memcpy(&want_id, q + 4, 4);
-+        memcpy(&want_type, q + 8, 4);
-+        memcpy(want_name, q + 88, sizeof want_name);
++      if (op == 9) {
++        if (a[2] && !copy_in(&want_type, a[2] + 8, 4)) return Sys::fail(d::EFAULT_);
++      } else if (a[2]) {
++        uint8_t info[344];
++        if (!copy_in(info, a[2], sizeof info)) return Sys::fail(d::EFAULT_);
++        memcpy(&want_id, info + 4, 4);
++        memcpy(&want_type, info + 8, 4);
++        memcpy(want_name, info + 88, sizeof want_name);
 +        want_name[sizeof want_name - 1] = '\0';
 +      }
        uint64_t cap = 0;
-       if (a[4]) memcpy(&cap, gp<uint8_t>(a[4]), 8);
-       uint64_t found = 0;
-       for (int i = 0; i < t->n; ++i) {
--        if (op == 9 && type_of(i) != want_type) continue;
-+        if (op == 9) {
-+          if (type_of(i) != want_type) continue;
-+        } else {
-+          if (want_name[0] && strncmp(reinterpret_cast<const char*>(t->info[i] + 88), want_name, 256) != 0) continue;
-+          if (want_id != 0 && want_id != 0xffffffffu && id_of(i) != want_id) continue;
-+          if (want_type > 0 && type_of(i) != want_type) continue;
-+        }
-         if (a[3] && found < cap) { uint32_t id = id_of(i); memcpy(gp<uint8_t>(a[3]) + 4 * found, &id, 4); }
-         ++found;
+       if (a[4] && !copy_in(&cap, a[4], 8)) return Sys::fail(d::EFAULT_);
+       uint32_t ids[64];
+@@ -330,11 +342,19 @@ Sys persona_call(const uint64_t* a) {
+       {
+         shm::Hold h(t->lock);
+         for (int i = 0; i < t->n; ++i) {
+-          if (op == 9 && type_of_buf(t->info[i]) != want_type) continue;
+-          ids[found++] = id_of_buf(t->info[i]);
++          if (op == 9) {
++            if (type_of_buf(t->info[i]) != want_type) continue;
++          } else {
++            if (want_name[0] && strncmp(reinterpret_cast<const char*>(t->info[i] + 88), want_name, 256) != 0) continue;
++            if (want_id != 0 && want_id != 0xffffffffu && id_of_buf(t->info[i]) != want_id) continue;
++            if (want_type > 0 && type_of_buf(t->info[i]) != want_type) continue;
++          }
++          if (found < 64) ids[found] = id_of_buf(t->info[i]);
++          ++found;
+         }
        }
-@@ -298,8 +314,49 @@ Sys persona_call(const uint64_t* a) {
+       uint64_t to_copy = found < cap ? found : cap;
++      if (to_copy > 64) to_copy = 64;
+       if (a[3] && to_copy && !copy_out(a[3], ids, to_copy * 4)) return Sys::fail(d::EFAULT_);
+       if (a[4] && !copy_out(a[4], &found, 8)) return Sys::fail(d::EFAULT_);
+       return Sys::ok(0);
+@@ -347,8 +367,49 @@ Sys persona_call(const uint64_t* a) {
  
  
  
@@ -38944,7 +38956,7 @@ index 33c65c8..5f7042b 100644
  int32_t audit_auid_of(int32_t asid) {
    auto* t = audit_table();
    shm::Hold h(t->lock);
-@@ -609,6 +666,8 @@ bool misc_call(Ctx& c, int n, const uint64_t* a, Sys* out) {
+@@ -664,6 +725,8 @@ bool misc_call(Ctx& c, int n, const uint64_t* a, Sys* out) {
          else g_iopol[scope][type].store(policy, std::memory_order_relaxed);
        } else if (a[0] == 1) {
          int32_t v = scope == 1 ? t_iopol[type] : g_iopol[scope][type].load(std::memory_order_relaxed);
@@ -38954,10 +38966,10 @@ index 33c65c8..5f7042b 100644
        } else {
          *out = Sys::fail(d::EINVAL_);
 diff --git a/kernel/bsd_net.cpp b/kernel/bsd_net.cpp
-index dce2a52..77752e8 100644
+index 33ac3f4..0cd710b 100644
 --- a/kernel/bsd_net.cpp
 +++ b/kernel/bsd_net.cpp
-@@ -2474,6 +2474,31 @@ Sys send_result(int fd, const Address& dst, bool has_dst, bool dgram, long r, si
+@@ -2554,6 +2554,31 @@ Sys send_result(int fd, const Address& dst, bool has_dst, bool dgram, long r, si
  
  // Darwin's msghdr has 32-bit vector and control lengths. The iovec array
  // itself has the native arm64 layout.
@@ -38989,7 +39001,7 @@ index dce2a52..77752e8 100644
  Sys socket_message(int fd, uint64_t addr, int flags, bool receive) {
    struct Header {
      uint64_t name;
-@@ -2565,6 +2590,9 @@ Sys socket_message(int fd, uint64_t addr, int flags, bool receive) {
+@@ -2648,6 +2673,9 @@ Sys socket_message(int fd, uint64_t addr, int flags, bool receive) {
      bool lo_udp = lo_routed(peer) || (dgram && lo_bound_port(fd) >= 0);
      // Datagram sendmsg() checks the host IPv6 route synchronously; skip the per-packet
      // global_ipv6_unreachable() probe socket so UDP/QUIC sends avoid 4 extra syscalls.
@@ -38999,7 +39011,7 @@ index dce2a52..77752e8 100644
      if (h.control && h.control_len && !lo_udp) {
        if (int e = control_to_host(fd, h.control, h.control_len, control)) return Sys::fail(e);
      }
-@@ -3316,9 +3344,9 @@ Sys socket_option(int fd, const uint64_t* a, bool get) {
+@@ -3434,9 +3462,9 @@ Sys socket_option(int fd, const uint64_t* a, bool get) {
    const bool out_if = get && level == IPPROTO_IP && opt == kIpOutIf;
    const int darwin_level = level, darwin_opt = opt;
    bool nosigpipe = false;
@@ -39012,7 +39024,7 @@ index dce2a52..77752e8 100644
    bool is_timeval = false;
    bool known = true;
    if (out_if) {
-@@ -3411,9 +3439,13 @@ Sys socket_option(int fd, const uint64_t* a, bool get) {
+@@ -3529,9 +3557,13 @@ Sys socket_option(int fd, const uint64_t* a, bool get) {
        case kSoRecvAnyIf:
        case kSoTrafficMgtBackground:
        case kSoDelegated:
@@ -39026,15 +39038,15 @@ index dce2a52..77752e8 100644
        case kSoMarkKnownTracker:
        case kSoWanOnly:
        case kSoNoWakeFromSleep:
-@@ -3500,6 +3532,7 @@ Sys socket_option(int fd, const uint64_t* a, bool get) {
+@@ -3623,6 +3655,7 @@ Sys socket_option(int fd, const uint64_t* a, bool get) {
+       }
        case 23:  // Darwin IP_STRIPHDR
        case 25:  // Darwin IP_BOUND_IF (one interface)
-       case 28:  // Darwin IP_DONTFRAG
 +      case 65:  // Darwin IP_TRAFFIC_MGT_BACKGROUND
        case 69:  // Darwin IP_NO_IFT_CELLULAR
          if (!get) return Sys::ok();
          policy = true;
-@@ -3538,9 +3571,9 @@ Sys socket_option(int fd, const uint64_t* a, bool get) {
+@@ -3673,9 +3706,9 @@ Sys socket_option(int fd, const uint64_t* a, bool get) {
          return option_result(a, value);
        }
        // TCP_NOPUSH, TCP_NOOPT, TCP_CONNECTIONTIMEOUT, TCP_RXT_CONNDROPTIME, TCP_KEEPALIVE_OFFLOAD,
@@ -39046,7 +39058,7 @@ index dce2a52..77752e8 100644
          if (!get) return Sys::ok();
          policy = true;
          break;
-@@ -5019,16 +5052,10 @@ bool net_call(int n, const uint64_t* a, Sys* out) {
+@@ -5174,16 +5207,10 @@ bool net_call(int n, const uint64_t* a, Sys* out) {
        Address dst, src;
        int e = dst.read(ep.dst, ep.dst_len);
        if (!e && dst.storage.ss_family == AF_INET && is_multipath_fd(fd)) map_ipv4(dst);
@@ -39067,7 +39079,7 @@ index dce2a52..77752e8 100644
        if (!e && ep.src) {
          e = src.read(ep.src, ep.src_len, true);
          if (!e && src.storage.ss_family == AF_INET && is_multipath_fd(fd)) map_ipv4(src);
-@@ -5060,6 +5087,7 @@ bool net_call(int n, const uint64_t* a, Sys* out) {
+@@ -5219,6 +5246,7 @@ bool net_call(int n, const uint64_t* a, Sys* out) {
        else {
          bool done = false;
          if ((e = lo_route(fd, addr, n == B_bind, &done))) *out = Sys::fail(e);
@@ -39075,7 +39087,7 @@ index dce2a52..77752e8 100644
          else if (done) *out = Sys::ok();
          else if (n == B_bind) *out = bind_guest(fd, addr);
          else *out = lo_connected(fd, addr, connect_socket(fd, addr));
-@@ -5142,6 +5170,8 @@ bool net_call(int n, const uint64_t* a, Sys* out) {
+@@ -5312,6 +5340,8 @@ bool net_call(int n, const uint64_t* a, Sys* out) {
        bool done;
        if (!e && a[4]) {
          e = lo_route(fd, addr, false, &done);
@@ -39085,7 +39097,7 @@ index dce2a52..77752e8 100644
        if (!e && is_icmp_v4_fd(fd)) {
          if (a[2] > 65536) { *out = Sys::fail(d::EINVAL_); return true; }
 diff --git a/kernel/bsd_sysctl.cpp b/kernel/bsd_sysctl.cpp
-index 3144c5a..2fc7dde 100644
+index c8f94f2..43186f6 100644
 --- a/kernel/bsd_sysctl.cpp
 +++ b/kernel/bsd_sysctl.cpp
 @@ -104,6 +104,7 @@ const Entry kEntries[] = {
@@ -39391,7 +39403,7 @@ index 5ac3d6a..4f39702 100644
    if (n == 2) st.st_mode = (st.st_mode & S_IFMT) | (v & 07777);
  }
 diff --git a/kernel/darwin.h b/kernel/darwin.h
-index d8d2a06..491d4aa 100644
+index e003269..ae99e9e 100644
 --- a/kernel/darwin.h
 +++ b/kernel/darwin.h
 @@ -19,6 +19,7 @@ enum : int {
@@ -39425,7 +39437,7 @@ index d8d2a06..491d4aa 100644
  // keeps no settable birth time. Safari's SandboxBroker stamps a download bundle's creation
  // date and refuses to move the finished file out without it reading back (inferred from its
 diff --git a/kernel/ipc.cpp b/kernel/ipc.cpp
-index 6c74e44..bb4e5eb 100644
+index 71ca6be..6278525 100644
 --- a/kernel/ipc.cpp
 +++ b/kernel/ipc.cpp
 @@ -27,6 +27,8 @@
@@ -39562,7 +39574,7 @@ index 6c74e44..bb4e5eb 100644
        enqueue(n.port, m);
        wake_receivers(id);  // a receiver blocked on it here finds the right gone
        return;
-@@ -1502,8 +1515,8 @@ uint64_t scan_msg_descriptors(const uint8_t* buf, uint32_t size, uint32_t bits,
+@@ -1498,8 +1511,8 @@ uint64_t scan_msg_descriptors(const uint8_t* buf, uint32_t size, uint32_t bits,
    return MACH_MSG_SUCCESS;
  }
  
@@ -39573,7 +39585,7 @@ index 6c74e44..bb4e5eb 100644
    Msg* m = shm::make<Msg>();
    m->bits = bits & 0x80000000u;
    m->id = id;
-@@ -1526,6 +1539,29 @@ uint64_t copyin_msg(const uint8_t* buf, uint32_t size, uint32_t bits, uint32_t l
+@@ -1522,6 +1535,29 @@ uint64_t copyin_msg(const uint8_t* buf, uint32_t size, uint32_t bits, uint32_t l
      return MACH_SEND_INVALID_RIGHT;
    }
    if (local && m->reply_right == R_NONE) m->reply_right = result_type(local_disp);
@@ -39603,7 +39615,7 @@ index 6c74e44..bb4e5eb 100644
    const uint8_t* p = buf + 24;
    const uint8_t* end = buf + size;
    if (bits & 0x80000000u) {
-@@ -1630,7 +1666,7 @@ uint64_t copyin_msg(const uint8_t* buf, uint32_t size, uint32_t bits, uint32_t l
+@@ -1648,7 +1684,7 @@ uint64_t copyin_msg(const uint8_t* buf, uint32_t size, uint32_t bits, uint32_t l
    }
    if (p != end) {
      m->init_body(static_cast<uint32_t>(end - p));
@@ -39612,7 +39624,7 @@ index 6c74e44..bb4e5eb 100644
    }
    *out = m;
    return MACH_MSG_SUCCESS;
-@@ -1665,6 +1701,7 @@ struct CopyoutMeta {
+@@ -1683,6 +1719,7 @@ struct CopyoutMeta {
    uint32_t size;
    uint32_t reply_name;
    uint32_t local_name;
@@ -39620,7 +39632,7 @@ index 6c74e44..bb4e5eb 100644
    uint32_t seqno;
    uint64_t context;
    uint64_t io_interest;  // the notifier this registration reply hands over (activate_io_interest)
-@@ -1750,7 +1787,7 @@ void activate_io_interest(uint64_t key) {
+@@ -1768,7 +1805,7 @@ void activate_io_interest(uint64_t key) {
  
  // Phase 1 of copyout (under g->lock): transfer carried port rights into this task's space
  // and snapshot port metadata. Repurposes d.port / d.ports[k] to hold receiver names.
@@ -39629,7 +39641,7 @@ index 6c74e44..bb4e5eb 100644
    CopyoutMeta meta{};
    if (m->io_notifier) {
      // Queued messages must not keep a released registration alive. IOKit checks
-@@ -1768,6 +1805,30 @@ CopyoutMeta prepare_copyout_msg(Msg* m, uint32_t dest_id) {
+@@ -1786,6 +1823,30 @@ CopyoutMeta prepare_copyout_msg(Msg* m, uint32_t dest_id) {
    meta.reply_name = insert(reply_port, reply_right);
    m->reply_port = 0;
    note_inserted_right(meta, reply_port, reply_right, meta.reply_name);
@@ -39660,7 +39672,7 @@ index 6c74e44..bb4e5eb 100644
    Port& dp = g->ports[dest_id];
    uint32_t idx = rev(g_task)[dest_id];
    meta.local_name = idx ? name_of(idx) : 0;
-@@ -1838,8 +1899,9 @@ uint64_t finish_copyout_msg(Msg* m, const CopyoutMeta& meta, uint8_t* out, uint6
+@@ -1856,8 +1917,9 @@ uint64_t finish_copyout_msg(Msg* m, const CopyoutMeta& meta, uint8_t* out, uint6
      return MACH_RCV_INVALID_DATA;
    };
    uint32_t bits = m->bits | (static_cast<uint32_t>(m->dest_right) << 8) |
@@ -39672,7 +39684,7 @@ index 6c74e44..bb4e5eb 100644
    if (idroid_guest_write(out, h, sizeof h) != 0) return fail();
    uint8_t* p = out + 24;
    if (m->bits & 0x80000000u) {
-@@ -1891,8 +1953,8 @@ uint64_t finish_copyout_msg(Msg* m, const CopyoutMeta& meta, uint8_t* out, uint6
+@@ -1909,8 +1971,8 @@ uint64_t finish_copyout_msg(Msg* m, const CopyoutMeta& meta, uint8_t* out, uint6
        p += desc_size(d.type);
      }
    }
@@ -39683,7 +39695,7 @@ index 6c74e44..bb4e5eb 100644
    uint32_t tsize = trailer_size(options);
    fill_trailer(tr, m, tsize, meta.seqno, meta.context);
    if (tsize && idroid_guest_write(out + meta.size, tr, tsize) != 0) return fail();
-@@ -1906,13 +1968,13 @@ uint64_t finish_copyout_msg(Msg* m, const CopyoutMeta& meta, uint8_t* out, uint6
+@@ -1924,13 +1986,13 @@ uint64_t finish_copyout_msg(Msg* m, const CopyoutMeta& meta, uint8_t* out, uint6
      for (uint32_t i = 0; i < nshow; ++i) snprintf(hex + 3 * i, 4, "%02x ", out[i]);
      logf("  rcv id %u size %u: %s", m->id, meta.size, hex);
      // XPC errors: the keys with their values (type word + value) in hex.
@@ -39700,7 +39712,7 @@ index 6c74e44..bb4e5eb 100644
          uint32_t j = 0;
          while (j < 40 && q[j] >= 0x20 && q[j] < 0x7f) h[k++] = static_cast<char>(q[j++]);
          h[k++] = ' ';
-@@ -2038,7 +2100,7 @@ uint64_t receive(uint32_t name, uint64_t options, uint8_t* buf, uint32_t cap, in
+@@ -2056,7 +2118,7 @@ uint64_t receive(uint32_t name, uint64_t options, uint8_t* buf, uint32_t cap, in
          --p.count;
          if (!p.head) port_clear_ready(p);
          if (p.count < p.qlimit) on_queue_space(id);
@@ -39709,7 +39721,7 @@ index 6c74e44..bb4e5eb 100644
          meta.size = msg_bytes;
          *out_size = meta.size;
          got = m;
-@@ -4092,7 +4154,7 @@ bool io_interest_notify(uint64_t key, uint32_t msg_id, const void* body, uint32_
+@@ -4116,7 +4178,7 @@ bool io_interest_notify(uint64_t key, uint32_t msg_id, const void* body, uint32_
      m->descs[0].right = R_SEND;
    }
    m->init_body(size);
@@ -39718,7 +39730,7 @@ index 6c74e44..bb4e5eb 100644
    if (notifier.interest_active) {
      notifier.interest_queued = true;
      enqueue(dest, m);
-@@ -4117,7 +4179,7 @@ uint64_t kernel_send(uint32_t dest_name, uint32_t dest_disposition, const uint8_
+@@ -4141,7 +4203,7 @@ uint64_t kernel_send(uint32_t dest_name, uint32_t dest_disposition, const uint8_
    memcpy(&bits, msg, 4);
    memcpy(&id, msg + 20, 4);
    Msg* m;
@@ -39727,7 +39739,7 @@ index 6c74e44..bb4e5eb 100644
    if (r) {
      release_right(dest_id, right);
      drop_send(notifier);
-@@ -4266,7 +4328,7 @@ uint64_t mach_msg(trap::Ctx& c, const MsgArgs& a) {
+@@ -4290,7 +4352,7 @@ uint64_t mach_msg(trap::Ctx& c, const MsgArgs& a) {
                send_err = MACH_SEND_INVALID_DEST;
              } else {
                Msg* m;
@@ -39737,10 +39749,10 @@ index 6c74e44..bb4e5eb 100644
                  m->dest_right = right == R_RECEIVE ? static_cast<uint8_t>(R_SEND) : right;
                  if (right == R_SEND) m->dest_send_port = dest_id;
 diff --git a/kernel/ipc.h b/kernel/ipc.h
-index 83b1051..e4b5cb1 100644
+index 59980dc..03f4a5b 100644
 --- a/kernel/ipc.h
 +++ b/kernel/ipc.h
-@@ -137,6 +137,7 @@ enum : uint32_t {
+@@ -139,6 +139,7 @@ enum : uint32_t {
    MACH_SEND_TOO_LARGE = 0x1000000e,
    MACH_SEND_INVALID_TYPE = 0x1000000f,
    MACH_SEND_INVALID_HEADER = 0x10000010,
@@ -39763,10 +39775,10 @@ index 4cc0f19..d6b4ea7 100644
    size_t n = strlen(base);
    for (const char* p = g_log_only; *p;) {
 diff --git a/kernel/mach.cpp b/kernel/mach.cpp
-index 206390c..d339832 100644
+index a137e95..647a0c1 100644
 --- a/kernel/mach.cpp
 +++ b/kernel/mach.cpp
-@@ -345,7 +345,6 @@ uint64_t mach(Ctx& c, int n, const uint64_t* a) {
+@@ -388,7 +388,6 @@ uint64_t mach(Ctx& c, int n, const uint64_t* a) {
        // this kernel keeps one, the bank attribute's persona: how a thread acts as another
        // persona (libdispatch asks the adopted voucher for it). A voucher without a bank
        // attribute is the null voucher, which every client takes for "nothing to carry".
@@ -39775,10 +39787,10 @@ index 206390c..d339832 100644
        constexpr uint32_t kKeyAll = ~0u, kKeyBank = 3, kCopy = 1, kRemove = 2, kSendPreprocess = 5, kRedeem = 10,
                           kBankCreate = 610, kModifyPersona = 611;
 diff --git a/kernel/main.cpp b/kernel/main.cpp
-index 359e2d0..0dcf6c7 100644
+index a2fdd8a..2d27581 100644
 --- a/kernel/main.cpp
 +++ b/kernel/main.cpp
-@@ -265,6 +265,7 @@ int main(int argc, char** argv) {
+@@ -271,6 +271,7 @@ int main(int argc, char** argv) {
    threads::qos_nice_init();
    if (scratch) path::set_shm_parent(scratch);
    path::set_root(root);
@@ -39786,7 +39798,7 @@ index 359e2d0..0dcf6c7 100644
    if (bluetooth::socket_path) {
      // Keep the idle VM fallback for other roots or a developer's own transport.
      const auto& model = identity::get();
-@@ -420,5 +421,12 @@ int main(int argc, char** argv) {
+@@ -427,5 +428,12 @@ int main(int argc, char** argv) {
    int gargc = 0;
    for (int k = i; k < argc && gargc < 63; ++k) gargv[gargc++] = argv[k];
    gargv[gargc] = nullptr;
@@ -39800,7 +39812,7 @@ index 359e2d0..0dcf6c7 100644
    proc::exec_image(program, program, gargv, envs);
  }
 diff --git a/kernel/mig.cpp b/kernel/mig.cpp
-index 49f31b3..1c4d8b2 100644
+index 122b4d4..63f4337 100644
 --- a/kernel/mig.cpp
 +++ b/kernel/mig.cpp
 @@ -1196,7 +1196,7 @@ uint64_t serve(trap::Ctx& c, Kobj kind, const Request& rq, uint8_t* out, uint32_
@@ -39813,10 +39825,10 @@ index 49f31b3..1c4d8b2 100644
        n = r.simple(KERN_SUCCESS, payload, 8);
        return 0;
 diff --git a/kernel/proc.cpp b/kernel/proc.cpp
-index d9302e0..1521b88 100644
+index 4e0fcd5..8abf4ab 100644
 --- a/kernel/proc.cpp
 +++ b/kernel/proc.cpp
-@@ -187,6 +187,7 @@ struct Proc {
+@@ -189,6 +189,7 @@ struct Proc {
    int32_t asid;                   // audit session id (default 100000, inherited)
    bool task_gone;                 // its task (port space) has been destroyed
    bool sandboxed;                 // a sandbox profile was applied to it (inherited); see set_sandboxed
@@ -39824,7 +39836,7 @@ index d9302e0..1521b88 100644
    bool sandbox_bypass;            // running executable has container-bypass entitlement (set at exec)
    bool tweak_injected;            // managed opt-in injector applied by ikernel
    uint8_t tweak_daemon;           // 1 + its entry in Table::tweak_daemons, where it was applied as to a
-@@ -519,7 +520,7 @@ static int sigkill_from(int32_t gpid, pid_t hpid, int32_t sender) {
+@@ -522,7 +523,7 @@ static int sigkill_from(int32_t gpid, pid_t hpid, int32_t sender) {
  // posix_spawn's persona attributes (_posix_spawn_persona_info: id, flags, uid, gid): the
  // process enters the persona, with the ids the flags name (POSIX_SPAWN_PERSONA_UID/GID).
  void adopt_persona(Proc& p, const uint32_t* info) {
@@ -39833,7 +39845,7 @@ index d9302e0..1521b88 100644
    if (info[1] & 0x10000) p.cred.ruid = p.cred.euid = p.cred.svuid = info[2];
    if (info[1] & 0x20000) p.cred.rgid = p.cred.egid = p.cred.svgid = info[3];
  }
-@@ -575,11 +576,19 @@ void exec_affinity(const char* path) {
+@@ -578,11 +579,19 @@ void exec_affinity(const char* path) {
    if (active && !sched_setaffinity(0, sizeof original, &original)) active = nullptr;
  }
  
@@ -39856,7 +39868,7 @@ index d9302e0..1521b88 100644
    const bool traced = only_matches(gpath);
    for (int i = 0; i < g_nguest_env; ++i) {
      if (!g_guest_env_all[i] && !traced) continue;
-@@ -590,22 +599,25 @@ int guest_env(const char* gpath, const char** out) {
+@@ -593,43 +602,42 @@ int guest_env(const char* gpath, const char** out) {
      bool replaced = false;
      for (int j = i + 1; j < g_nguest_env && !replaced; ++j)
        replaced = (g_guest_env_all[j] || traced) && strncmp(g_guest_env[i], g_guest_env[j], len) == 0;
@@ -39877,6 +39889,31 @@ index d9302e0..1521b88 100644
 -  }
 +  const std::string conf_libs = match_guest_inject_dylibs(gpath);
 +  if (!conf_libs.empty()) dyld_libs = merge_dyld_insert(dyld_libs, conf_libs);
+   // Only SpringBoard draws the shared status bar. Keep the stock selection
+   // for islands and 3x screens, and respect explicit developer overrides.
+-  if (identity::phone() && identity::display_scale() == 2 &&
++  if (dyld_libs.empty() && identity::phone() && identity::display_scale() == 2 &&
+       !strcmp(gpath, "/System/Library/CoreServices/SpringBoard.app/SpringBoard") &&
+       !iokit::has_dynamic_island()) {
+-    for (int i = 0; i < n; ++i)
+-      if (std::string_view(out[i]).starts_with("DYLD_INSERT_LIBRARIES=")) return n;
+     char host[path::kMax];
+     if (path::resolve("/usr/libexec/idroid-status-bar.dylib", true, host) == 0 && access(host, R_OK) == 0)
+-      out[n++] = "DYLD_INSERT_LIBRARIES=/usr/libexec/idroid-status-bar.dylib";
++      dyld_libs = "/usr/libexec/idroid-status-bar.dylib";
+   }
+   // Only the system Camera needs CameraUI's dual-wide zoom conversion adjusted.
+-  if (identity::phone() && std::string_view(gpath).ends_with("/Camera.app/Camera")) {
+-    for (int i = 0; i < n; ++i)
+-      if (std::string_view(out[i]).starts_with("DYLD_INSERT_LIBRARIES=")) return n;
++  if (dyld_libs.empty() && identity::phone() && std::string_view(gpath).ends_with("/Camera.app/Camera")) {
+     char identifier[64], host[path::kMax];
+     if (trap::entitlement(gpath, "application-identifier", identifier, sizeof identifier) &&
+         std::string_view(identifier) == "com.apple.camera" &&
+         path::resolve("/usr/libexec/idroid-camera-zoom.dylib", true, host) == 0 && access(host, R_OK) == 0)
+-      out[n++] = "DYLD_INSERT_LIBRARIES=/usr/libexec/idroid-camera-zoom.dylib";
++      dyld_libs = "/usr/libexec/idroid-camera-zoom.dylib";
+   }
    // The Maps widget can request a snapshot before loading Metal. Load its MapKit
    // adapter at exec, only where installed and without replacing a developer's override.
 -  if (identity::phone() &&
@@ -39891,7 +39928,7 @@ index d9302e0..1521b88 100644
    }
    // The JDK's ZGC on macOS takes 47-bit addresses as given and puts its heap at 4 TiB and up
    // (from 4 to 8 TiB at the least). Guest addresses end below that (vm::guest_hi; Android's
-@@ -614,27 +626,28 @@ int guest_env(const char* gpath, const char** out) {
+@@ -638,15 +646,17 @@ int guest_env(const char* gpath, const char** out) {
    // after an app's own options, turns ZGC off: the JVM picks G1 instead. A JVM older than
    // ZGC (JDK 8) refuses an option it does not know unless told to ignore those. Appended, so
    // a _JAVA_OPTIONS of the program's own comes first and is the one used.
@@ -39914,22 +39951,7 @@ index d9302e0..1521b88 100644
    }
    return n;
  }
- 
--// `extra`: strings appended to the copy (--guest-env, for every program's environment).
--char** copy_strings(uint64_t arr, const char* const* extra = nullptr, int nextra = 0) {
-+// Copies a NULL-terminated guest string array into the host heap.
-+char** copy_strings(uint64_t arr) {
-   const uint64_t* v = reinterpret_cast<const uint64_t*>(arr);
-   size_t n = 0;
-   while (v && v[n]) ++n;
--  char** r = static_cast<char**>(calloc(n + nextra + 1, sizeof(char*)));
-+  char** r = static_cast<char**>(calloc(n + 1, sizeof(char*)));
-   for (size_t i = 0; i < n; ++i) r[i] = strdup(reinterpret_cast<const char*>(v[i]));
--  for (int i = 0; i < nextra; ++i) r[n + i] = strdup(extra[i]);
-   return r;
- }
- 
-@@ -669,6 +682,7 @@ const char* const kSlotNames[8] = {"personas", "audit", "loopback", "ptys", "nec
+@@ -771,6 +781,7 @@ const char* const kSlotNames[8] = {"personas", "audit", "loopback", "ptys", "nec
  }
  
  void* shared_slot(const char* name, size_t size) {
@@ -39937,7 +39959,7 @@ index d9302e0..1521b88 100644
    for (int i = 0; i < 8; ++i)
      if (kSlotNames[i] && strcmp(kSlotNames[i], name) == 0) {
        // Made by the first process (before any fork), so every process has the same pointer.
-@@ -940,6 +954,15 @@ int task_of_pid(int32_t pid) {
+@@ -1042,6 +1053,15 @@ int task_of_pid(int32_t pid) {
    return p && !p->exited ? p->task : -1;
  }
  
@@ -39953,7 +39975,7 @@ index d9302e0..1521b88 100644
  void record_exec_image(const char* gpath, char* canonical_out, size_t canonical_cap, int argc,
                         const char* const* argv) {
    ExecImage img = {};
-@@ -1361,6 +1384,17 @@ static void publish_dyld(const loader::Image& dyld, bool notify_exec) {
+@@ -1464,6 +1484,17 @@ static void publish_dyld(const loader::Image& dyld, bool notify_exec) {
        }
      }
    }
@@ -39971,7 +39993,7 @@ index d9302e0..1521b88 100644
    {
      // The host thread name shows the guest program in ps/top (15 characters).
      const char* base = strrchr(resolved, '/');
-@@ -1423,14 +1457,19 @@ static void publish_dyld(const loader::Image& dyld, bool notify_exec) {
+@@ -1526,14 +1557,19 @@ static void publish_dyld(const loader::Image& dyld, bool notify_exec) {
    // names a profile, or when it is an app (those run in containers; see may_fork). "temporary-sandbox"
    // is the profile of daemons that have none of their own yet: it restricts nothing, and
    // such a process does not count as sandboxed (LaunchServices lets it map its database).
@@ -39999,7 +40021,7 @@ index d9302e0..1521b88 100644
    sandbox::on_exec(resolved);
    probes_enable(only_matches(resolved));
    ThreadHost* th = current_thread();
-@@ -1747,6 +1786,7 @@ bool is_protected_daemon(const char* path) {
+@@ -1850,6 +1886,7 @@ bool is_protected_daemon(const char* path) {
        "/usr/libexec/idroid-installd",
        "/usr/libexec/idroid-dns",
        "/usr/libexec/cameracaptured",
@@ -40007,7 +40029,7 @@ index d9302e0..1521b88 100644
    };
    const std::string_view p(path);
    for (std::string_view prot : kProtectedPaths)
-@@ -1767,7 +1807,9 @@ bool is_protected_daemon(const char* path) {
+@@ -1870,7 +1907,9 @@ bool is_protected_daemon(const char* path) {
        "syslogd",              "bluetoothd",          "wifid",            "WirelessRadioManager",
        "PerfPowerServices",    "seld",                "aonsensed",        "dhcp6d",
        "sntpd",                "ClarityBoard",        "checkerboard",     "idroid-installd",
@@ -40018,22 +40040,25 @@ index d9302e0..1521b88 100644
        // macOS core session, input, display, directory, and sandbox daemons.
        "WindowServer",         "hidd",                "opendirectoryd",   "diskarbitrationd",
        "logind",               "loginwindow",         "coreaudiod",       "iconservicesd",
-@@ -2555,9 +2597,11 @@ trap::Sys posix_spawn(trap::Ctx& c, const uint64_t* a) {
-   }
-   char** argv = copy_strings(a[3]);
+@@ -2687,10 +2726,13 @@ trap::Sys posix_spawn(trap::Ctx& c, const uint64_t* a) {
+   StringList argv;
+   if (int e = copy_in_strings(a[3], &argv.data)) return trap::Sys::fail(e);
    const char* spawn_path = canonical;
 -  const char* added[20];
 -  const int nadded = guest_env(spawn_path, added);
--  char** envp = copy_strings(a[4], added, nadded);
+-  StringList envp;
+-  if (int e = copy_in_strings(a[4], &envp.data, added, nadded)) return trap::Sys::fail(e);
 +  const char* added[32];
 +  std::string dyld_env;
 +  const int nadded = guest_env(spawn_path, added, 32, dyld_env);
++  StringList raw_envp;
++  if (int e = copy_in_strings(a[4], &raw_envp.data)) return trap::Sys::fail(e);
 +  bool will_inject = false;
-+  char** envp = build_merged_env(reinterpret_cast<const char* const*>(a[4]), added, nadded, &will_inject);
-   if (!spawn_container[0] && envp) {
-     // Fallback when launchd/runningboardd passes the app's Data container via
-     // CFFIXED_USER_HOME or HOME without sandbox_spawnattrs_setcontainer.
-@@ -2585,16 +2629,17 @@ trap::Sys posix_spawn(trap::Ctx& c, const uint64_t* a) {
++  StringList envp(build_merged_env(raw_envp.data, added, nadded, &will_inject));
+   bool setexec = flags & 0x40;
+   const bool want_setpgroup = (flags & 0x02) && !(flags & 0x400);
+   if (want_setpgroup && spawn_pgroup < 0) return trap::Sys::fail(d::EINVAL_);
+@@ -2750,16 +2792,17 @@ trap::Sys posix_spawn(trap::Ctx& c, const uint64_t* a) {
      pid = self().pid;
      slot = self().task;
      pslot = g_self;
@@ -40060,7 +40085,7 @@ index d9302e0..1521b88 100644
      }
    } else {
      if (guest_sigchld_autoreap()) reap_auto_reaped_children();
-@@ -2623,7 +2668,8 @@ trap::Sys posix_spawn(trap::Ctx& c, const uint64_t* a) {
+@@ -2788,7 +2831,8 @@ trap::Sys posix_spawn(trap::Ctx& c, const uint64_t* a) {
      p.start_abstime = commpage::absolute_time();
      const char* cur_cwd = path::cwd();
      snprintf(p.cwd, sizeof p.cwd, "%s", (cur_cwd && cur_cwd[0]) ? cur_cwd : "/");
@@ -40070,20 +40095,20 @@ index d9302e0..1521b88 100644
      if (spawn_container[0]) {
        snprintf(p.container, sizeof p.container, "%s", spawn_container);
      } else {
-@@ -2661,9 +2707,10 @@ trap::Sys posix_spawn(trap::Ctx& c, const uint64_t* a) {
-       if (type == 0) ipc::special_port_set(slot, which, port);          // PSPA_SPECIAL
-       else if (type == 2) {                                             // PSPA_AU_SESSION
-         uint64_t asid = 0;
--        shm::Hold h(g->lock);
--        if (ipc::kobject_of(port, &asid) == mig::Kobj::kAuditSession && asid)
-+        if (ipc::kobject_of(port, &asid) == mig::Kobj::kAuditSession && asid) {
-+          shm::Hold h(g->lock);
-           g->procs[pslot].asid = static_cast<int32_t>(asid);
-+        }
-       } else if (type == 4) ipc::registered_set(slot, which, port);     // PSPA_REGISTERED_PORTS
-       else ILOG(kMissing, "posix_spawn port action type %d", type);
-     }
-@@ -2891,6 +2938,7 @@ trap::Sys fork() {
+@@ -2817,9 +2861,10 @@ trap::Sys posix_spawn(trap::Ctx& c, const uint64_t* a) {
+     if (spa.type == 0) ipc::special_port_set(slot, spa.which, spa.port);          // PSPA_SPECIAL
+     else if (spa.type == 2) {                                                      // PSPA_AU_SESSION
+       uint64_t asid = 0;
+-      shm::Hold h(g->lock);
+-      if (ipc::kobject_of(spa.port, &asid) == mig::Kobj::kAuditSession && asid)
++      if (ipc::kobject_of(spa.port, &asid) == mig::Kobj::kAuditSession && asid) {
++        shm::Hold h(g->lock);
+         g->procs[pslot].asid = static_cast<int32_t>(asid);
++      }
+     } else if (spa.type == 4) ipc::registered_set(slot, spa.which, spa.port);     // PSPA_REGISTERED_PORTS
+     else ILOG(kMissing, "posix_spawn port action type %d", spa.type);
+   }
+@@ -3042,6 +3087,7 @@ trap::Sys fork() {
      const char* cur_cwd = path::cwd();
      snprintf(p.cwd, sizeof p.cwd, "%s", (cur_cwd && cur_cwd[0]) ? cur_cwd : "/");
      p.sandboxed = self().sandboxed;
@@ -40091,18 +40116,22 @@ index d9302e0..1521b88 100644
      p.sandbox_bypass = self().sandbox_bypass;
      {
        shm::Hold ch(self().container_lock);
-@@ -2977,9 +3025,15 @@ trap::Sys execve(trap::Ctx& c, const uint64_t* a) {
+@@ -3127,11 +3173,18 @@ trap::Sys execve(trap::Ctx& c, const uint64_t* a) {
    if (int e = validate_exec_image(canonical)) return trap::Sys::fail(e);
-   if (!trap::begin_open_exec()) return trap::Sys::fail(d::EBUSY_);
-   char** argv = copy_strings(a[1]);
+   StringList argv;
+   if (int e = copy_in_strings(a[1], &argv.data)) return trap::Sys::fail(e);
 -  const char* added[20];
 -  const int nadded = guest_env(canonical, added);
--  char** envp = copy_strings(a[2], added, nadded);
+-  StringList envp;
+-  if (int e = copy_in_strings(a[2], &envp.data, added, nadded)) return trap::Sys::fail(e);
 +  const char* added[32];
 +  std::string dyld_env;
 +  const int nadded = guest_env(canonical, added, 32, dyld_env);
++  StringList raw_envp;
++  if (int e = copy_in_strings(a[2], &raw_envp.data)) return trap::Sys::fail(e);
+   if (!trap::begin_open_exec()) return trap::Sys::fail(d::EBUSY_);
 +  bool will_inject = false;
-+  char** envp = build_merged_env(reinterpret_cast<const char* const*>(a[2]), added, nadded, &will_inject);
++  StringList envp(build_merged_env(raw_envp.data, added, nadded, &will_inject));
 +  {
 +    shm::Hold h(g->lock);
 +    self().injected = will_inject;
@@ -40110,7 +40139,7 @@ index d9302e0..1521b88 100644
    prepare_exec_replace();
    exec_image_impl(canonical, invoked, argv, envp, true);
  }
-@@ -2987,13 +3041,18 @@ trap::Sys execve(trap::Ctx& c, const uint64_t* a) {
+@@ -3139,13 +3192,18 @@ trap::Sys execve(trap::Ctx& c, const uint64_t* a) {
  void exec_replace(const char* gpath_in, const char* const* argv) {
    char hpath[path::kMax], canonical[path::kMax];
    if (path::resolve(gpath_in, true, hpath, canonical) != 0) snprintf(canonical, sizeof canonical, "%s", gpath_in);
@@ -40135,7 +40164,7 @@ index d9302e0..1521b88 100644
  }
  
  // The identity the calling thread has assumed (settid), if any: that of the process whose
-@@ -3062,10 +3121,52 @@ int assume_identity(uint32_t uid, uint32_t gid) {
+@@ -3214,10 +3272,52 @@ int assume_identity(uint32_t uid, uint32_t gid) {
    return 0;
  }
  
@@ -40189,7 +40218,7 @@ index d9302e0..1521b88 100644
  
  bool sandboxed(int32_t pid) {
    shm::Hold h(g->lock);
-@@ -3170,9 +3271,15 @@ uint32_t persona_of_pid(int32_t pid) {
+@@ -3322,9 +3422,15 @@ uint32_t persona_of_pid(int32_t pid) {
    shm::Hold h(g->lock);
    Proc* p = by_pid(pid);
    if (!p) return kNoPersona;
@@ -40207,7 +40236,7 @@ index d9302e0..1521b88 100644
  int32_t asid() {
    int32_t v = __atomic_load_n(&self().asid, __ATOMIC_RELAXED);
 diff --git a/kernel/proc.h b/kernel/proc.h
-index fa693e5..fe457a5 100644
+index a0cb345..c0a8472 100644
 --- a/kernel/proc.h
 +++ b/kernel/proc.h
 @@ -5,21 +5,208 @@
@@ -40419,7 +40448,7 @@ index fa693e5..fe457a5 100644
  // Private file-table helpers have no guest PID. Pair every successful
  // clone_helper with wait_helper so pid 1 can collect abandoned helpers.
  int clone_helper(int (*fn)(void*), void* stack, int flags, void* arg);
-@@ -405,13 +592,16 @@ extern bool g_tweaks_enabled;
+@@ -447,13 +634,16 @@ extern bool g_tweaks_enabled;
  // added to the environment of every program.
  extern const char* g_panel_env;
  // The persona a process runs in (kNoPersona: none, or no such process): the one it was
@@ -40441,7 +40470,7 @@ index fa693e5..fe457a5 100644
  // The audit session id (au_asid_t) of this process or another (default 100000).
  int32_t asid();
  void set_asid(int32_t id);
-@@ -489,5 +679,6 @@ int task_suspend_resume(int task, bool suspend);
+@@ -531,5 +721,6 @@ int task_suspend_resume(int task, bool suspend);
  
  int darwin_signal_to_linux(int sig);
  int linux_signal_to_darwin(int sig);
@@ -40449,7 +40478,7 @@ index fa693e5..fe457a5 100644
  
  }  // namespace idroid::proc
 diff --git a/kernel/trap.h b/kernel/trap.h
-index e7c91a7..cb43c67 100644
+index 363e7b2..513ebe4 100644
 --- a/kernel/trap.h
 +++ b/kernel/trap.h
 @@ -232,6 +232,12 @@ const char* firmlink_mount(const char* guest);
@@ -40466,7 +40495,7 @@ index e7c91a7..cb43c67 100644
  // the IPC lock; message construction already pins its lookup with that lock.
  struct AuditIdentity { int32_t asid, auid; };
 diff --git a/scripts/build-apk.sh b/scripts/build-apk.sh
-index 1ac2ac6..6b09073 100755
+index 529e28e..ab87d0e 100755
 --- a/scripts/build-apk.sh
 +++ b/scripts/build-apk.sh
 @@ -175,6 +175,20 @@ if [ -f "$O/lib/arm64-v8a/libidroid_vulkan.so" ]; then
@@ -40490,18 +40519,22 @@ index 1ac2ac6..6b09073 100755
  if [ -f app/libs/LICENSES.txt ]; then
    mkdir -p "$O/assets"
    cat app/libs/LICENSES.txt >> "$O/assets/NOTICES.txt"
-@@ -223,9 +237,18 @@ else
+@@ -223,11 +237,20 @@ else
  fi
  # GuestFiles installs the bundled daemons in /usr/libexec and registers their jobs.
  mkdir -p "$O/assets/daemons"
 -for daemon in build/guest-installer/idroid-installd build/guest-installer/idroid-pkgclient \
+-              build/camera/idroid-camera-zoom.dylib \
 -              build/guest-installer/idroid-map-snapshot.dylib build/guest-installer/idroid-sensors.dylib \
+-              build/guest-installer/idroid-status-bar.dylib \
 -              build/guest-dns/idroid-dns build/guest-location/idroid-location; do
 +for daemon in \
 +  build/guest-installer/idroid-installd \
 +  build/guest-installer/idroid-pkgclient \
++  build/camera/idroid-camera-zoom.dylib \
 +  build/guest-installer/idroid-map-snapshot.dylib \
 +  build/guest-installer/idroid-sensors.dylib \
++  build/guest-installer/idroid-status-bar.dylib \
 +  build/guest-dns/idroid-dns \
 +  build/guest-location/idroid-location \
 +  build/guest-store/redwood_anisetted \
@@ -41489,7 +41522,7 @@ index 0000000..e04f55e
 +ls -la "$OUT_DIR/server_div.bin" "$OUT_DIR/server_kb.bin"
 +echo "FAIRPLAY_RELAY_SWAP_OK div=$OUT_DIR/server_div.bin kb=$OUT_DIR/server_kb.bin"
 diff --git a/scripts/test-host.sh b/scripts/test-host.sh
-index cd21d7f..df943a4 100755
+index 0c551a4..971d731 100755
 --- a/scripts/test-host.sh
 +++ b/scripts/test-host.sh
 @@ -77,6 +77,8 @@ HOST_TESTS="
@@ -41527,7 +41560,7 @@ index cd21d7f..df943a4 100755
 +  link_test storetest      tests/host/storetest.cpp
    link_test codesigntest   tests/host/codesigntest.cpp
    link_test knownfiletest tests/host/knownfiletest.cpp
-   link_test sysctltest     tests/host/sysctltest.cpp
+   link_test sysctltest     tests/host/sysctltest.cpp kernel/entry.S
 @@ -379,6 +385,10 @@ if [ "$TARGET" = local ] && [ ! -x build/host/xattrtest ]; then
    "${CXX_HOST:-c++}" -std=gnu++20 -O2 -fno-exceptions -fno-rtti \
      tests/host/xattrtest.cpp kernel/darwin.cpp kernel/path.cpp -o build/host/xattrtest
@@ -41904,21 +41937,21 @@ index 0000000..80c9976
 +  return 0;
 +}
 diff --git a/tests/host/fileporttest.cpp b/tests/host/fileporttest.cpp
-index 04f1213..13b115f 100644
+index 7c18af8..f740879 100644
 --- a/tests/host/fileporttest.cpp
 +++ b/tests/host/fileporttest.cpp
-@@ -19,6 +19,7 @@
- #include "../../kernel/shm.h"
+@@ -21,6 +21,7 @@
+ #include "../../kernel/vm.h"
  
  namespace idroid {
 +char g_exe_path[1024] = "fileporttest";
  // signals.cpp's: no thread here is being ended by thread_terminate.
  bool thread_ending() { return false; }
  bool guest_signal_has_pending(ThreadHost*) { return false; }
-@@ -39,6 +40,7 @@ void port_gone(uint32_t) {}
- namespace trap {
- void necp_duplicated(int, int, bool, bool) {}
- void net_fd_closed(int) {}
+@@ -53,6 +54,7 @@ bool copy_out(uint64_t dst, const void* src, size_t n) {
+   iovec local{const_cast<void*>(src), n}, remote{reinterpret_cast<void*>(dst), n};
+   return process_vm_writev(getpid(), &local, 1, &remote, 1, 0) == static_cast<ssize_t>(n);
+ }
 +uint32_t voucher_receive_persona(uint32_t p) { return p; }
  }
  }  // namespace idroid
@@ -42193,10 +42226,10 @@ index 0000000..1a04c47
 +  return 0;
 +}
 diff --git a/tests/host/msgtest.cpp b/tests/host/msgtest.cpp
-index 1ee52eb..769ba79 100644
+index 5d2e36f..394e9dc 100644
 --- a/tests/host/msgtest.cpp
 +++ b/tests/host/msgtest.cpp
-@@ -53,6 +53,7 @@ static void* gated_ticket_helper(void*) {
+@@ -54,6 +54,7 @@ static void* gated_ticket_helper(void*) {
  }
  
  namespace idroid {
@@ -42204,9 +42237,9 @@ index 1ee52eb..769ba79 100644
  // signals.cpp's: no thread here is being ended by thread_terminate.
  static thread_local bool ending;
  bool thread_ending() { return ending; }
-@@ -133,6 +134,10 @@ int32_t audit_auid_of(int32_t asid) {
-   ++queries;
-   return asid == 100011 ? 71 : -1;
+@@ -146,6 +147,10 @@ bool copy_out(uint64_t dst, const void* src, size_t n) {
+   iovec local{const_cast<void*>(src), n}, remote{reinterpret_cast<void*>(dst), n};
+   return process_vm_writev(getpid(), &local, 1, &remote, 1, 0) == static_cast<ssize_t>(n);
  }
 +uint32_t g_test_recv_persona_override = 0;
 +uint32_t voucher_receive_persona(uint32_t sender_persona) {
@@ -42215,7 +42248,7 @@ index 1ee52eb..769ba79 100644
  }  // namespace trap
  namespace gpu {
  void event_port_gone(uint64_t) {}
-@@ -3207,6 +3212,138 @@ int main(int argc, char** argv) {
+@@ -3220,6 +3225,138 @@ int main(int argc, char** argv) {
      ipc::mk_timer_destroy(t2);
    }
  
@@ -42355,7 +42388,7 @@ index 1ee52eb..769ba79 100644
    // survive a rebuild, including when it is unarmed during that scan.
    {
 diff --git a/tests/host/proclifecycle.cpp b/tests/host/proclifecycle.cpp
-index 1248722..0fc7a2c 100644
+index 3345ca4..aed9afa 100644
 --- a/tests/host/proclifecycle.cpp
 +++ b/tests/host/proclifecycle.cpp
 @@ -40,6 +40,7 @@ bool copy_in(void* dst, uint64_t src, size_t n) {
@@ -42367,10 +42400,10 @@ index 1248722..0fc7a2c 100644
  bool test_autoreap;
  std::atomic<int> thread_error{0};
 diff --git a/tests/host/psettest.cpp b/tests/host/psettest.cpp
-index 2d308dc..fdf6884 100644
+index 8b2c02c..c006d1b 100644
 --- a/tests/host/psettest.cpp
 +++ b/tests/host/psettest.cpp
-@@ -29,6 +29,7 @@
+@@ -30,6 +30,7 @@
  #include "../../kernel/vm.h"
  
  namespace idroid {
@@ -42378,10 +42411,10 @@ index 2d308dc..fdf6884 100644
  uint32_t g_log_mask = 0;
  bool thread_ending() { return false; }
  bool guest_signal_has_pending(ThreadHost*) { return false; }
-@@ -81,6 +82,7 @@ int32_t asid() { return 100000; }
- }  // namespace proc
- namespace trap {
- int32_t audit_auid_of(int32_t) { return -1; }
+@@ -94,6 +95,7 @@ bool copy_out(uint64_t dst, const void* src, size_t n) {
+   iovec local{const_cast<void*>(src), n}, remote{reinterpret_cast<void*>(dst), n};
+   return process_vm_writev(getpid(), &local, 1, &remote, 1, 0) == static_cast<ssize_t>(n);
+ }
 +uint32_t voucher_receive_persona(uint32_t p) { return p; }
  }
  namespace gpu {
@@ -42577,10 +42610,10 @@ index cdfade3..2224109 100644
  
    if (failures) {
 diff --git a/tests/host/socktest.cpp b/tests/host/socktest.cpp
-index 2a59d6e..647548f 100644
+index cd3135d..7f06434 100644
 --- a/tests/host/socktest.cpp
 +++ b/tests/host/socktest.cpp
-@@ -1312,6 +1312,132 @@ int main() {
+@@ -1317,6 +1317,132 @@ int main() {
      close(ctl);
    }
  
@@ -43791,10 +43824,10 @@ index 0000000..9c0cea0
 +}
 +
 diff --git a/tests/host/threadinfotest.cpp b/tests/host/threadinfotest.cpp
-index 27b941c..14dec29 100644
+index 9d9bc44..9b5f371 100644
 --- a/tests/host/threadinfotest.cpp
 +++ b/tests/host/threadinfotest.cpp
-@@ -350,6 +350,7 @@ int translate_signal(int s) { return s; }
+@@ -351,6 +351,7 @@ int translate_signal(int s) { return s; }
  bool deliver_signal(int, const siginfo_t*, ucontext_t*) { return false; }
  AuditIdentity audit_identity_of_pid(int32_t pid) { return {proc::asid_of_pid(pid), -1}; }
  bool entitlement(const char*, const char*, char*, size_t) { return false; }
@@ -44208,7 +44241,7 @@ index 18141d5..2e9f7d9 100644
  	root := t.TempDir()
  	writeTestApp(t, filepath.Join(root, "Applications/Home.app"), "com.apple.Home", "1")
 diff --git a/tools/fwprep/launchd.go b/tools/fwprep/launchd.go
-index e7f77d7..080f92d 100644
+index cb8aa1a..00adcee 100644
 --- a/tools/fwprep/launchd.go
 +++ b/tools/fwprep/launchd.go
 @@ -36,9 +36,9 @@ const (
@@ -44224,7 +44257,7 @@ index e7f77d7..080f92d 100644
  //
  // Daemons whose live clients retry-loop on bootstrap_look_up or break Home Screen boot
  // (bluetoothd, wifid, WirelessRadioManager, PerfPowerServices, seld, aonsensed,
-@@ -187,12 +187,12 @@ var launchdDisabledLabels = []string{
+@@ -185,12 +185,12 @@ var launchdDisabledLabels = []string{
  	"com.apple.sociallayerd",
  	"com.apple.cmfsyncagent",
  
@@ -44240,7 +44273,7 @@ index e7f77d7..080f92d 100644
  	"com.apple.watchlistd",
  	"com.apple.sportsd",
  	"com.apple.itunescloudd",
-@@ -215,7 +215,6 @@ var launchdDisabledLabels = []string{
+@@ -213,7 +213,6 @@ var launchdDisabledLabels = []string{
  	"com.apple.UsageTrackingAgent",
  	"com.apple.FamilyControlsAgent",
  	"com.apple.ManagedSettingsAgent",
@@ -44248,7 +44281,7 @@ index e7f77d7..080f92d 100644
  	"com.apple.askpermissiond",
  	"com.apple.appmanagedfeaturesd",
  
-@@ -241,10 +240,9 @@ var launchdDisabledLabels = []string{
+@@ -239,10 +238,9 @@ var launchdDisabledLabels = []string{
  	"com.apple.pfd",
  	"com.apple.mediaanalysisd",
  
@@ -44260,7 +44293,7 @@ index e7f77d7..080f92d 100644
  	// Aborts immediately with ENODEV (FileIndexerDaemon.swift:638) after probing unsupported
  	// APFS/HFS volume fsctls and EndpointSecurity, crash-looping 20+ times during boot once
  	// searchd / spotlight.IndexAgent are available on demand.
-@@ -256,7 +254,8 @@ var launchdDisabledLabels = []string{
+@@ -254,7 +252,8 @@ var launchdDisabledLabels = []string{
  	"com.apple.assetsd.nebulad",
  }
  
@@ -44270,15 +44303,15 @@ index e7f77d7..080f92d 100644
  var accountServiceLabels = []string{
  	"com.apple.cloudd",
  	"com.apple.apsd",
-@@ -265,7 +264,6 @@ var accountServiceLabels = []string{
+@@ -263,7 +262,6 @@ var accountServiceLabels = []string{
  	"com.apple.akd",
  	"com.apple.cdpd",
  	"com.apple.followupd",
 -	"com.apple.adid",
  	"com.apple.ctkd",
  	"com.apple.identityservicesd",
- 	"com.apple.syncdefaultsd",
-@@ -274,6 +272,7 @@ var accountServiceLabels = []string{
+ 	"com.apple.imagent",
+@@ -273,6 +271,7 @@ var accountServiceLabels = []string{
  	"com.apple.icloud.searchpartyd",
  }
  
@@ -44286,7 +44319,7 @@ index e7f77d7..080f92d 100644
  // Daemons an earlier prune disabled that apps turned out to need: disableDaemons takes them
  // out of disabled.plist again on roots that have them there.
  //
-@@ -401,14 +400,21 @@ var launchdReenabledLabels = append([]string{
+@@ -407,14 +406,21 @@ var launchdReenabledLabels = append([]string{
  	"com.apple.photoanalysisd",
  	"com.apple.siriactionsd",
  	"com.apple.linkd",
@@ -44311,7 +44344,7 @@ index e7f77d7..080f92d 100644
  	"com.apple.bookassetd",
  	"com.apple.financed",
  	"com.apple.ScreenTimeAgent",
-@@ -499,7 +505,9 @@ var launchdCoreKeepLabels = map[string]bool{
+@@ -505,7 +511,9 @@ var launchdCoreKeepLabels = map[string]bool{
  	"com.apple.PerfPowerServices":              true,
  	"com.apple.seld":                           true,
  	"com.apple.aonsensed":                      true,
@@ -44321,7 +44354,7 @@ index e7f77d7..080f92d 100644
  }
  
  const launchdCacheSumFile = ".launchd.sha256"
-@@ -550,7 +558,9 @@ func validBinaryPlist(path string) bool {
+@@ -556,7 +564,9 @@ func validBinaryPlist(path string) bool {
  // A pruned cache may contain only our jobs. It is not a firmware source.
  func hasNativeJobs(jobs map[string]any) bool {
  	for key, raw := range jobs {
@@ -44332,7 +44365,7 @@ index e7f77d7..080f92d 100644
  			return true
  		}
  	}
-@@ -699,6 +709,18 @@ func pruneLaunchdCache(root string) error {
+@@ -705,6 +715,18 @@ func pruneLaunchdCache(root string) error {
  			_ = writeFileAtomic(filepath.Join(xpcDir, ".launchd.own"), []byte(ownJobsStamp(root, st)))
  		}
  	}
@@ -44351,7 +44384,7 @@ index e7f77d7..080f92d 100644
  	return writeFileAtomic(stampPath, []byte(wantStamp))
  }
  
-@@ -827,6 +849,7 @@ const installerJobKey = "/System/Library/LaunchDaemons/dev.idroid.installd.plist
+@@ -833,6 +855,7 @@ const installerJobKey = "/System/Library/LaunchDaemons/dev.idroid.installd.plist
  const dnsJobKey = "/System/Library/LaunchDaemons/dev.idroid.dns.plist"
  const locationJobKey = "/System/Library/LaunchDaemons/dev.idroid.location.plist"
  const mdnsJobKey = "/System/Library/LaunchDaemons/com.apple.mDNSResponder.plist"
@@ -44359,7 +44392,7 @@ index e7f77d7..080f92d 100644
  
  func installerJob() map[string]any {
  	return map[string]any{
-@@ -839,6 +862,16 @@ func installerJob() map[string]any {
+@@ -845,6 +868,16 @@ func installerJob() map[string]any {
  	}
  }
  
@@ -44376,7 +44409,7 @@ index e7f77d7..080f92d 100644
  func locationJob() map[string]any {
  	return map[string]any{
  		"Label":            "dev.idroid.location",
-@@ -850,18 +883,19 @@ func locationJob() map[string]any {
+@@ -856,18 +889,19 @@ func locationJob() map[string]any {
  	}
  }
  
@@ -44400,7 +44433,7 @@ index e7f77d7..080f92d 100644
  }
  
  // ensureOwnJobs puts iDroid's daemons into /System/Library/xpc/launchd.plist where they are
-@@ -914,8 +948,8 @@ func ensureOwnJobs(root string) error {
+@@ -920,8 +954,8 @@ func ensureOwnJobs(root string) error {
  }
  
  // ownJobs puts iDroid's jobs into a cache's LaunchDaemons: the installer always, the DNS
@@ -44411,7 +44444,7 @@ index e7f77d7..080f92d 100644
  func ownJobs(root string, lds map[string]any) bool {
  	want := installerJob()
  	changed := !reflect.DeepEqual(lds[installerJobKey], want)
-@@ -944,6 +978,15 @@ func ownJobs(root string, lds map[string]any) bool {
+@@ -950,6 +984,15 @@ func ownJobs(root string, lds map[string]any) bool {
  		services[service] = true
  		changed = true
  	}
@@ -44427,7 +44460,7 @@ index e7f77d7..080f92d 100644
  	// The location daemon (guest/location), where the app has put it there: it runs from the
  	// start and is started again unless it ended by itself (an iOS without the interface it
  	// uses).
-@@ -1113,6 +1156,9 @@ func jobCmd(args []string) (result error) {
+@@ -1119,6 +1162,9 @@ func jobCmd(args []string) (result error) {
  		return errors.Join(err, ensureOwnJobs(*root))
  	}
  	if !isWatch(*root) {
@@ -44438,16 +44471,16 @@ index e7f77d7..080f92d 100644
  		// file must not prevent DNS registration or the CPU overlay refresh.
  		if err := syncWifiService(*root, true); err != nil {
 diff --git a/tools/fwprep/launchd_test.go b/tools/fwprep/launchd_test.go
-index 34c9652..58dba59 100644
+index 4350320..391519f 100644
 --- a/tools/fwprep/launchd_test.go
 +++ b/tools/fwprep/launchd_test.go
-@@ -268,11 +268,11 @@ func repruneRoot(t *testing.T, stamp string, fresh, brokenApp bool) {
+@@ -270,11 +270,11 @@ func repruneRoot(t *testing.T, stamp string, fresh, brokenApp bool) {
  		"com.apple.jetpackassetd", "com.apple.duetexpertd", "com.apple.mobileassetd",
  		"com.apple.cloudd", "com.apple.apsd", "com.apple.appleaccountd",
  		"com.apple.appleidsetupd", "com.apple.akd", "com.apple.cdpd",
 -		"com.apple.followupd", "com.apple.adid", "com.apple.ctkd",
 +		"com.apple.followupd", "com.apple.ctkd",
- 		"com.apple.identityservicesd", "com.apple.syncdefaultsd",
+ 		"com.apple.identityservicesd", "com.apple.imagent", "com.apple.syncdefaultsd",
  		"com.apple.findmy.findmylocated", "com.apple.icloud.findmydeviced",
  		"com.apple.icloud.searchpartyd",
 -		"com.apple.financed", "com.apple.ScreenTimeAgent", "com.apple.dmd", "com.apple.homed",
@@ -44455,7 +44488,7 @@ index 34c9652..58dba59 100644
  		"com.apple.deviceconfigurationd", "com.apple.DeviceConfigurationAgent",
  		"com.apple.rapportd",
  		"com.apple.biomed", "com.apple.searchd", "com.apple.spotlight.IndexAgent",
-@@ -396,6 +396,9 @@ func repruneRoot(t *testing.T, stamp string, fresh, brokenApp bool) {
+@@ -398,6 +398,9 @@ func repruneRoot(t *testing.T, stamp string, fresh, brokenApp bool) {
  		t.Errorf("weatherd job = %#v, want original events and Mach services", got)
  	}
  	for _, label := range onDemand {
@@ -44465,7 +44498,7 @@ index 34c9652..58dba59 100644
  		want := map[string]any{"Label": label, "MachServices": map[string]any{label + ".example": true}}
  		if got := jobs[jobKey(label)]; !reflect.DeepEqual(got, want) {
  			t.Errorf("%s job = %#v, want its Mach services only on demand", label, got)
-@@ -466,8 +469,8 @@ func repruneRoot(t *testing.T, stamp string, fresh, brokenApp bool) {
+@@ -468,8 +471,8 @@ func repruneRoot(t *testing.T, stamp string, fresh, brokenApp bool) {
  	if b, _ := os.ReadFile(filepath.Join(xpc, ".launchd.pruned")); string(b) != launchdPruneStamp(root) {
  		t.Errorf("stamp = %q", b)
  	}
@@ -44476,7 +44509,7 @@ index 34c9652..58dba59 100644
  	paths := []string{cache, filepath.Join(db, "disabled.plist"), cache + ".orig"}
  	before := make(map[string]os.FileInfo)
  	for _, path := range paths {
-@@ -483,9 +486,34 @@ func repruneRoot(t *testing.T, stamp string, fresh, brokenApp bool) {
+@@ -485,9 +488,34 @@ func repruneRoot(t *testing.T, stamp string, fresh, brokenApp bool) {
  			t.Fatal(err)
  		}
  		if !os.SameFile(before[path], after) || !before[path].ModTime().Equal(after.ModTime()) {
@@ -44512,7 +44545,7 @@ index 34c9652..58dba59 100644
  	if brokenApp {
  		if err := writePlist(filepath.Join(stagedApp, "Info.plist"), map[string]any{"CFBundleIdentifier": "com.example.broken"}); err != nil {
  			t.Fatal(err)
-@@ -1056,6 +1084,9 @@ func TestWatchKeepsAccountAndConfigurationServicesDisabled(t *testing.T) {
+@@ -1058,6 +1086,9 @@ func TestWatchKeepsAccountAndConfigurationServicesDisabled(t *testing.T) {
  	labels := append([]string{"com.apple.deviceconfigurationd", "com.apple.DeviceConfigurationAgent"}, accountServiceLabels...)
  	jobs := make(map[string]any)
  	for _, label := range labels {
@@ -44522,7 +44555,7 @@ index 34c9652..58dba59 100644
  		jobs[label] = map[string]any{"Label": label}
  	}
  	pruneLaunchdDocFor(map[string]any{"LaunchDaemons": jobs}, true)
-@@ -1076,7 +1107,7 @@ func TestWatchKeepsAccountAndConfigurationServicesDisabled(t *testing.T) {
+@@ -1078,7 +1109,7 @@ func TestWatchKeepsAccountAndConfigurationServicesDisabled(t *testing.T) {
  	}
  	for _, label := range labels {
  		if disabled[label] != true {
